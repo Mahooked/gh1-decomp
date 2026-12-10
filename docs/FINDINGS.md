@@ -118,6 +118,21 @@ Quirks that had to be handled (see `tools/post_split.py` and `tools/build.py`):
 - This binutils build miscomputes the two-argument `ALIGN(., N)` form.
 - splat's `COMMON .scommon` wildcards pull stray symbols into the bss layout.
 
+## Compiler
+
+The retail executable was built with **ee-gcc 3.2.3** (GCC 3.2.3, MIPS R5900
+target). It is available in the 2018 prebuilt Windows ps2toolchain package.
+Matching flags so far: `-O2 -G0 -mabi=eabi -march=r5900`.
+
+First matching functions (`tools/match.py`, see `matched.txt`):
+
+| Function | C |
+| --- | --- |
+| `func_00102730` | `void func_00102730(void) {}` |
+| `func_00108900` | `int func_00108900(int *p) { return p[6]; }` |
+| `func_001135A8` | `void func_001135A8(int *p, int v) { p[36] = v; }` |
+| `func_00117418` | `int func_00117418(int *p) { return p[51]; }` |
+
 ## Open questions
 
 - **Compiler version.** `.comment` is stripped and no GCC version string

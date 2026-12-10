@@ -1,0 +1,6 @@
+# Functions with a byte-matching C implementation in src/
+# name size
+func_00102730 0x8
+func_00108900 0x8
+func_001135A8 0x8
+func_00117418 0x8

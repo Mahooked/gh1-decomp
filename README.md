@@ -13,8 +13,9 @@ Engine toolchain into a byte-identical copy of the retail executable.
 - [x] Preliminary symbol map: 8,720 function entry points recovered by spimdisasm
 - [x] Entry point traced: `_start` -> `main`, engine notes in [docs/FINDINGS.md](docs/FINDINGS.md)
 - [x] **Baseline build**: the full split reassembles and links to the exact retail image (`sha1 0f9473...`)
+- [x] Original compiler identified: `ee-gcc 3.2.3`
+- [x] First byte-matching functions (`-O2 -G0 -mabi=eabi -march=r5900`), tracked in `matched.txt`
 - [ ] Symbol map cleaned up and named
-- [ ] First matching function
 - [ ] Full binary match
 
 Nothing is matched yet. `asm/` is currently a generated split of the retail
@@ -60,6 +61,23 @@ py tools/build.py --jobs 12
 `tools/build.py` assembles every split file, links with `SLUS_212.24.ld`, and
 verifies the result against the retail sha1. The Makefile is a thin wrapper
 around the same script.
+
+## Matching
+
+The original compiler is the classic Sony-derived **ee-gcc 3.2.3**, available in
+the 2018 prebuilt Windows ps2toolchain package
+([ps2dev/ps2toolchain](https://github.com/ps2dev/ps2toolchain/releases)). The
+matching workflow:
+
+```sh
+# Write the C implementation in src/cod/<function>.c, then:
+py tools/match.py func_00102730
+```
+
+`tools/match.py` compiles the C with `ee-gcc`, extracts `.text`, and compares
+it byte-for-byte with the retail image slice. Default flags are
+`-O2 -G0 -mabi=eabi -march=r5900` (override with `--flags` or `MATCH_FLAGS`).
+Matched functions are tracked in `matched.txt`.
 
 ## Repository layout
 
