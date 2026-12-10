@@ -1,0 +1,19 @@
+# Build artifacts (the extracted ROM, objects, linked ELF)
+/build/
+
+# Retail game files - NEVER commit these
+/orig/
+*.iso
+*.chd
+*.cue
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor / OS
+.vs/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

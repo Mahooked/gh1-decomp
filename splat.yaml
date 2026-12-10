@@ -1,0 +1,81 @@
+# Guitar Hero (USA) - PlayStation 2
+# ELF: SLUS_212.24
+name: Guitar Hero (USA)
+sha1: 0f9473968ff5b7cbd2ca6f5bd422de11610d3b6f
+options:
+  basename: SLUS_212.24
+  target_path: build/SLUS_212.24.rom
+  elf_path: build/SLUS_212.24.elf
+  base_path: .
+  platform: ps2
+  compiler: EEGCC
+  gp_value: 0x0034BA70
+
+  # ld_gp_expression:
+
+  # asm_path: asm
+  # src_path: src
+  # build_path: build
+
+  ld_script_path: SLUS_212.24.ld
+  ld_dependencies: True
+  ld_wildcard_sections: True
+  ld_bss_contains_common: True
+
+  create_asm_dependencies: True
+
+  find_file_boundaries: False
+
+  o_as_suffix: True
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+  reloc_addrs_path:
+    - reloc_addrs.txt
+
+  # undefined_funcs_auto_path: undefined_funcs_auto.txt
+  # undefined_syms_auto_path: undefined_syms_auto.txt
+
+  extensions_path: tools/splat_ext
+
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+  named_regs_for_c_funcs: False
+
+  section_order:
+    - .text
+    - .vutext
+    - .data
+    - .rodata
+    - .gcc_except_table
+    - .sbss
+    - .bss
+
+  auto_link_sections:
+    - .data
+    - .rodata
+    - .gcc_except_table
+    - .sbss
+    - .bss
+
+segments:
+  - name: cod
+    type: code
+    start: 0x0
+    vram: 0x00100000
+    bss_size: 0xEA668
+    subalign: null
+    subsegments:
+      - [0x0, asm, cod/0x0]                  # .text
+      - [0x1E4A20, textbin, cod/0x1E4A20]     # .vutext (VU1 microcode)
+      - [0x1E8130, asm, cod/0x1E8130]         # rnd_load (EE code)
+      - [0x1EB5D8, asm, cod/0x1EB5D8]         # rnd_draw (EE code)
+      - [0x1EC900, data, cod/0x1EC900]        # .data
+      - [0x1FDB00, rodata, cod/0x1FDB00]      # .rodata
+      - [0x233980, gcc_except_table, cod/0x233980]  # .gcc_except_table
+      - { type: sbss, vram: 0x00343A80, name: cod/0x343A80 }  # .sbss
+      - { type: bss, vram: 0x00344000, name: cod/0x344000 }   # .bss
+  - [0x243A14]
