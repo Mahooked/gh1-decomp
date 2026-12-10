@@ -73,7 +73,7 @@ segments:
       - [0x000010, asm, cod/_start]
       - [0x0001D0, asm, cod/func_001001D0]
       - [0x0001D8, asm, cod/func_001001D8]
-      - [0x000200, asm, cod/func_00100200]
+      - [0x000200, asm, cod/main]
       - [0x000258, asm, cod/func_00100258]
       - [0x0003E0, asm, cod/func_001003E0]
       - [0x000480, asm, cod/func_00100480]
