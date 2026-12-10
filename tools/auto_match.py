@@ -91,10 +91,163 @@ def mem_operand(op: str) -> tuple[int, str] | None:
     return int(m.group(1), 0), m.group(2)
 
 
+_LOAD_TYPES = {
+    "lw": ("int", 4),
+    "lh": ("short", 2),
+    "lhu": ("unsigned short", 2),
+    "lb": ("signed char", 1),
+    "lbu": ("unsigned char", 1),
+}
+
+
+def _arg_setup(insn: tuple[str, str]) -> tuple[int, str, set[int]] | None:
+    """Recognize a write to an argument register ($a0-$a3).
+
+    Returns (dest_register, C_expression, source_registers) where the C
+    expression refers to the wrapper's parameters as ``p0``..``p3``.
+    """
+    mn, op = insn
+    parts = [x.strip() for x in op.split(",")]
+    if not parts:
+        return None
+    m = re.fullmatch(r"\$a([0-3])", parts[0])
+    if not m:
+        return None
+    dst = int(m.group(1))
+
+    # constant: $aN = imm
+    if mn in ("addiu", "ori") and len(parts) == 3 and parts[1] == "$zero":
+        return dst, str(int(parts[2], 0)), set()
+    if mn in ("daddu", "or") and len(parts) == 3 and parts[1] == "$zero" and parts[2] == "$zero":
+        return dst, "0", set()
+
+    # register copy: $aN = $aM
+    if mn in ("daddu", "or") and len(parts) == 3 and parts[2] == "$zero":
+        sm = re.fullmatch(r"\$a([0-3])", parts[1])
+        if sm:
+            src = int(sm.group(1))
+            return dst, f"p{src}", {src}
+
+    # load from a source argument register: $aN = mem[$aM + off]
+    if mn in _LOAD_TYPES and len(parts) == 2:
+        mem = mem_operand(parts[1])
+        if mem:
+            sm = re.fullmatch(r"\$a([0-3])", mem[1])
+            if sm:
+                src = int(sm.group(1))
+                ctype, size = _LOAD_TYPES[mn]
+                return dst, f"(({ctype} *)(long)p{src})[{mem[0] // size}]", {src}
+
+    # pointer arithmetic: $aN = $aM + imm
+    if mn == "addiu" and len(parts) == 3:
+        sm = re.fullmatch(r"\$a([0-3])", parts[1])
+        if sm:
+            src = int(sm.group(1))
+            return dst, f"p{src} + {int(parts[2], 0)}", {src}
+    return None
+
+
+def wrapper_candidate(insns: list[tuple[str, str]]) -> str | None:
+    """Recognize `save ra; jal target; [args]; restore ra; return` thunks.
+
+    Argument registers are filled from constants, fields of a pointer
+    argument, or passed through; the rest form the wrapper's parameters.
+    """
+    if len(insns) < 5:
+        return None
+
+    # addiu $sp, $sp, -N
+    mn, op = insns[0]
+    parts = [x.strip() for x in op.split(",")]
+    if mn != "addiu" or len(parts) != 3 or parts[0] != "$sp" or parts[1] != "$sp":
+        return None
+    frame = int(parts[2], 0)
+    if frame >= 0:
+        return None
+
+    written: dict[int, tuple[str, set[int]]] = {}
+    sources: set[int] = set()
+
+    def add_setup(insn: tuple[str, str]) -> bool:
+        setup = _arg_setup(insn)
+        if setup is None:
+            return False
+        dst, expr, srcs = setup
+        if dst in written:
+            return False
+        written[dst] = (expr, srcs)
+        sources.update(srcs)
+        return True
+
+    i = 1
+    # argument setup before the ra save
+    while i < len(insns):
+        mn, op = insns[i]
+        if mn == "sd" and op.replace(" ", "").startswith("$ra,"):
+            break
+        if not add_setup(insns[i]):
+            return None
+        i += 1
+    if i >= len(insns):
+        return None
+    save_off = op.split(",", 1)[1].strip()
+    i += 1
+
+    # jal target
+    if i >= len(insns) or insns[i][0] != "jal":
+        return None
+    target = insns[i][1]
+    i += 1
+
+    # branch-delay slot: another argument setup, or nop
+    if i < len(insns):
+        if insns[i][0] != "nop" and not add_setup(insns[i]):
+            return None
+        i += 1
+
+    # ld $ra, <same offset>($sp)
+    if i >= len(insns):
+        return None
+    mn, op = insns[i]
+    if mn != "ld" or not op.replace(" ", "").startswith("$ra,") or op.split(",", 1)[1].strip() != save_off:
+        return None
+    i += 1
+
+    # jr $ra
+    if i >= len(insns) or insns[i] != ("jr", "$ra"):
+        return None
+    i += 1
+
+    # addiu $sp, $sp, N
+    if i >= len(insns):
+        return None
+    mn, op = insns[i]
+    parts = [x.strip() for x in op.split(",")]
+    if mn != "addiu" or len(parts) != 3 or parts[0] != "$sp" or parts[1] != "$sp" or int(parts[2], 0) != -frame:
+        return None
+    i += 1
+    if i != len(insns):
+        return None
+
+    if not written:
+        return f"extern void {target}(void);\nvoid f(void) {{ {target}(); }}"
+
+    highest = max(set(written) | sources)
+    params = sorted(sources | {r for r in range(highest + 1) if r not in written})
+    sig = ", ".join(f"int p{r}" for r in params) if params else "void"
+    decl = ", ".join(["int"] * (highest + 1))
+    call = ", ".join(written[r][0] if r in written else f"p{r}" for r in range(highest + 1))
+    return f"extern void {target}({decl});\nvoid f({sig}) {{ {target}({call}); }}"
+
+
 def candidate(insns: list[tuple[str, str]], name: str) -> str | None:
     """Return a C body for a recognized instruction sequence, else None."""
     nop = insns[-1:] == [("nop", "")]
     body = insns[:-1] if nop else insns
+
+    wrapper = wrapper_candidate(body)
+    if wrapper is not None:
+        return wrapper
 
     jr_idx = next((i for i, (mn, _) in enumerate(body) if mn == "jr"), None)
     if jr_idx is None or body[jr_idx][1] != "$ra":
@@ -105,6 +258,76 @@ def candidate(insns: list[tuple[str, str]], name: str) -> str | None:
 
     if not ops:
         return "void f(void) {}"
+
+    # --- address of a global: lui $v0,%hi(SYM); jr $ra; addiu $v0,$v0,%lo(SYM)
+    if len(before) == 1 and len(after) == 1:
+        mn, op = before[0]
+        m = re.fullmatch(r"\$v0, %hi\((\w+)\)", op)
+        mn2, op2 = after[0]
+        m2 = re.fullmatch(r"\$v0, \$v0, %lo\((\w+)\)", op2)
+        if mn == "lui" and m and mn2 == "addiu" and m2 and m2.group(1) == m.group(1):
+            sym = m.group(1)
+            return f"extern int {sym};\nvoid *f(void) {{ return &{sym}; }}"
+
+    # --- two-level field load: lw $v1,off($a0); jr $ra; lw $v0,off2($v1)
+    if len(before) == 1 and len(after) == 1:
+        mn, op = before[0]
+        parts = [x.strip() for x in op.split(",")]
+        if mn == "lw" and len(parts) == 2 and parts[0] == "$v1":
+            mem = mem_operand(parts[1])
+            mn2, op2 = after[0]
+            parts2 = [x.strip() for x in op2.split(",")]
+            if mem and mem[1] == "$a0" and mn2 == "lw" and len(parts2) == 2 and parts2[0] == "$v0":
+                mem2 = mem_operand(parts2[1])
+                if mem2 and mem2[1] == "$v1":
+                    return f"int f(int *p) {{ return *(int *)(p[{mem[0] // 4}] + {mem2[0]}); }}"
+
+    # --- field exchange / copy: lw $v0,off($a0); jr $ra; sw <src>,off2(<base>)
+    if len(before) == 1 and len(after) == 1:
+        lmn, lop = before[0]
+        lparts = [x.strip() for x in lop.split(",")]
+        smn, sop = after[0]
+        sparts = [x.strip() for x in sop.split(",")]
+        if lmn == "lw" and smn == "sw" and len(lparts) == 2 and len(sparts) == 2:
+            lmem = mem_operand(lparts[1])
+            smem = mem_operand(sparts[1])
+            if lparts[0] == "$v0" and lmem and lmem[1] == "$a0" and smem:
+                o1 = lmem[0] // 4
+                o2 = smem[0] // 4
+                if sparts[0] == "$a1" and smem[1] == "$a0":
+                    return f"int f(int *p, int v) {{ int o = p[{o1}]; p[{o2}] = v; return o; }}"
+                if sparts[0] == "$v0" and smem[1] == "$a0":
+                    return f"int f(int *p) {{ int o = p[{o1}]; p[{o2}] = o; return o; }}"
+                if sparts[0] == "$v0" and smem[1] == "$a2":
+                    return f"int f(int *p, int x, int *q) {{ int o = p[{o1}]; q[{o2}] = o; return o; }}"
+
+    # --- equality test: lw $v1,a($a0); lw $v0,b($a0); xor; jr; sltiu $v0,$v0,1
+    if len(before) == 3 and len(after) == 1:
+        (m0, o0), (m1, o1), (m2, o2) = before
+        q0 = [x.strip() for x in o0.split(",")]
+        q1 = [x.strip() for x in o1.split(",")]
+        q2 = [x.strip() for x in o2.split(",")]
+        amn, aop = after[0]
+        if (
+            m0 == "lw" and m1 == "lw" and m2 == "xor"
+            and len(q0) == 2 and len(q1) == 2
+            and q0[0] == "$v1" and q1[0] == "$v0"
+            and q2 == ["$v0", "$v0", "$v1"]
+            and amn == "sltiu" and aop.replace(" ", "") == "$v0,$v0,0x1"
+        ):
+            ma = mem_operand(q0[1])
+            mb = mem_operand(q1[1])
+            if ma and mb and ma[1] == "$a0" and mb[1] == "$a0":
+                return f"int f(int *p) {{ return p[{mb[0] // 4}] == p[{ma[0] // 4}]; }}"
+
+    # --- store zero: jr $ra; sw $zero,off($a0)
+    if len(before) == 0 and len(after) == 1:
+        mn, op = after[0]
+        parts = [x.strip() for x in op.split(",")]
+        if mn == "sw" and len(parts) == 2 and parts[0] == "$zero":
+            mem = mem_operand(parts[1])
+            if mem and mem[1] == "$a0":
+                return f"void f(int *p) {{ p[{mem[0] // 4}] = 0; }}"
 
     if len(before) == 0 and len(after) == 1:
         mn, op = after[0]
@@ -135,6 +358,25 @@ def candidate(insns: list[tuple[str, str]], name: str) -> str | None:
                 return f"void f(float *p, float v) {{ p[{off // 4}] = v; }}"
             if mn == "sdc1":
                 return f"void f(double *p, double v) {{ p[{off // 8}] = v; }}"
+
+        # Value computed in the return delay slot:
+        #   jr $ra; daddu $v0, $zero, $zero   -> return 0
+        #   jr $ra; daddu $v0, $a0, $zero     -> return x
+        #   jr $ra; addiu $v0, <src>, imm     -> return <src> + imm
+        parts = [x.strip() for x in op.split(",")]
+        if mn == "daddu" and len(parts) == 3 and parts[0] == "$v0":
+            if parts[1] == "$zero" and parts[2] == "$zero":
+                return "int f(void) { return 0; }"
+            if parts[1] == "$a0" and parts[2] == "$zero":
+                return "int f(int x) { return x; }"
+        if mn in ("addiu", "ori") and len(parts) == 3 and parts[0] == "$v0":
+            imm = int(parts[2], 0)
+            if parts[1] == "$zero":
+                return f"int f(void) {{ return {imm}; }}"
+            if mn == "addiu" and parts[1] == "$a0":
+                return f"int f(int x) {{ return x + {imm}; }}"
+            if mn == "ori" and parts[1] == "$a0":
+                return f"int f(int x) {{ return x | {imm}; }}"
 
     if len(before) == 1 and len(after) == 0:
         mn, op = before[0]
@@ -175,10 +417,336 @@ def candidate(insns: list[tuple[str, str]], name: str) -> str | None:
             return "int f(int x) { return x; }"
         if mn == "daddu" and parts == ["$v0", "$zero", "$zero"]:
             return "int f(void) { return 0; }"
+        if mn == "mtc1" and op.replace(" ", "") == "$zero,$f0":
+            return "float f(void) { return 0.0f; }"
         if mn == "addiu" and len(parts) == 3 and parts[0] == "$v0" and parts[1] == "$a0":
             return f"int f(int x) {{ return x + {int(parts[2], 0)}; }}"
         if mn == "ori" and len(parts) == 3 and parts[0] == "$v0" and parts[1] == "$zero":
             return f"int f(void) {{ return {int(parts[2], 0)}; }}"
+
+    def P(insn: tuple[str, str]) -> list[str]:
+        return [x.strip() for x in insn[1].split(",")]
+
+    # --- vtable constructor:
+    #     lui $v1,%hi(SYM); daddu $v0,$a0,$zero; addiu $v1,$v1,%lo(SYM);
+    #     jr $ra; sw $v1,off($a0)
+    if len(before) == 3 and len(after) == 1:
+        m = re.fullmatch(r"\$v1, %hi\((\w+)\)", before[0][1])
+        m2 = re.fullmatch(r"\$v1, \$v1, %lo\((\w+)\)", before[2][1])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lui" and m
+            and P(before[1]) == ["$v0", "$a0", "$zero"]
+            and before[2][0] == "addiu" and m2 and m2.group(1) == m.group(1)
+            and after[0][0] == "sw" and len(ap) == 2 and ap[0] == "$v1"
+        ):
+            mem = mem_operand(ap[1])
+            if mem and mem[1] == "$a0":
+                sym = m.group(1)
+                return (
+                    f"extern int {sym};\n"
+                    f"void *f(int *p) {{ p[{mem[0] // 4}] = (int)&{sym}; return p; }}"
+                )
+
+    # --- float type constructor:
+    #     lwc1 $f0,qoff($a1); addiu $v1,$zero,C; daddu $v0,$a0,$zero;
+    #     sw $v1,coff($a0); jr $ra; swc1 $f0,doff($a0)
+    if len(before) == 4 and len(after) == 1:
+        b0 = P(before[0])
+        b1 = P(before[1])
+        b3 = P(before[3])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lwc1" and len(b0) == 2 and b0[0] == "$f0"
+            and before[1][0] == "addiu" and len(b1) == 3
+            and b1[0] == "$v1" and b1[1] == "$zero"
+            and P(before[2]) == ["$v0", "$a0", "$zero"]
+            and before[3][0] == "sw" and len(b3) == 2 and b3[0] == "$v1"
+            and after[0][0] == "swc1" and len(ap) == 2 and ap[0] == "$f0"
+        ):
+            qmem = mem_operand(b0[1])
+            cmem = mem_operand(b3[1])
+            dmem = mem_operand(ap[1])
+            if (
+                qmem and qmem[1] == "$a1"
+                and cmem and cmem[1] == "$a0"
+                and dmem and dmem[1] == "$a0"
+            ):
+                const = int(b1[2], 0)
+                return (
+                    "int f(int *p, float *q) {\n"
+                    '    register int *r asm("$2") = p;\n'
+                    f"    r[{cmem[0] // 4}] = {const};\n"
+                    f"    *(float *)((char *)r + {dmem[0]}) = q[{qmem[0] // 4}];\n"
+                    "    return (int)r;\n"
+                    "}"
+                )
+
+    # --- pointer copy constructor:
+    #     lw $v1,qoff($a1); daddu $v0,$a0,$zero; sw $zero,coff($a0);
+    #     jr $ra; sw $v1,doff($a0)
+    if len(before) == 3 and len(after) == 1:
+        b0 = P(before[0])
+        b2 = P(before[2])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lw" and len(b0) == 2 and b0[0] == "$v1"
+            and P(before[1]) == ["$v0", "$a0", "$zero"]
+            and before[2][0] == "sw" and b2 == ["$zero"] + b2[1:]
+            and after[0][0] == "sw" and len(ap) == 2 and ap[0] == "$v1"
+        ):
+            qmem = mem_operand(b0[1])
+            cmem = mem_operand(b2[1]) if len(b2) == 2 else None
+            dmem = mem_operand(ap[1])
+            if (
+                qmem and qmem[1] == "$a1"
+                and cmem and cmem[1] == "$a0"
+                and dmem and dmem[1] == "$a0"
+            ):
+                return (
+                    f"int f(int *p, int *q) {{ p[{dmem[0] // 4}] = q[{qmem[0] // 4}]; "
+                    f"p[{cmem[0] // 4}] = 0; return (int)p; }}"
+                )
+
+    # --- global-initialised constructor:
+    #     lui $v0,%hi(SYM); lw $v1,%lo(SYM)($v0); daddu $v0,$a0,$zero;
+    #     sw $zero,coff($a0); jr $ra; sw $v1,doff($a0)
+    if len(before) == 4 and len(after) == 1:
+        m = re.fullmatch(r"\$v0, %hi\((\w+)\)", before[0][1])
+        m2 = re.fullmatch(r"\$v1, %lo\((\w+)\)\(\$v0\)", before[1][1])
+        b3 = P(before[3])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lui" and m
+            and before[1][0] == "lw" and m2 and m2.group(1) == m.group(1)
+            and P(before[2]) == ["$v0", "$a0", "$zero"]
+            and before[3][0] == "sw" and len(b3) == 2 and b3[0] == "$zero"
+            and after[0][0] == "sw" and len(ap) == 2 and ap[0] == "$v1"
+        ):
+            cmem = mem_operand(b3[1])
+            dmem = mem_operand(ap[1])
+            if cmem and cmem[1] == "$a0" and dmem and dmem[1] == "$a0":
+                sym = m.group(1)
+                return (
+                    f"extern int {sym};\n"
+                    f"int f(int *p) {{ int t = {sym}; p[{cmem[0] // 4}] = 0; "
+                    f"p[{dmem[0] // 4}] = t; return (int)p; }}"
+                )
+
+    # --- read-modify-write: lw $v0,off($a0); addiu $v0,$v0,imm; jr $ra; sw $v0,off($a0)
+    if len(before) == 2 and len(after) == 1:
+        b0 = P(before[0])
+        b1 = P(before[1])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lw" and len(b0) == 2 and b0[0] == "$v0"
+            and before[1][0] == "addiu" and len(b1) == 3
+            and b1[:2] == ["$v0", "$v0"]
+            and after[0][0] == "sw" and len(ap) == 2 and ap[0] == "$v0"
+        ):
+            mem = mem_operand(b0[1])
+            mem2 = mem_operand(ap[1])
+            if mem and mem2 and mem[1] == "$a0" and mem2[1] == "$a0" and mem[0] == mem2[0]:
+                return (
+                    f"int f(int *p) {{ int v = p[{mem[0] // 4}] + {int(b1[2], 0)}; "
+                    f"p[{mem[0] // 4}] = v; return v; }}"
+                )
+
+    # --- block copy returning constant:
+    #     lw $v1,off($a0); addiu $v0,$zero,imm; jr $ra; sw $v1,off2($a1)
+    if len(before) == 2 and len(after) == 1:
+        b0 = P(before[0])
+        b1 = P(before[1])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lw" and len(b0) == 2 and b0[0] == "$v1"
+            and before[1][0] == "addiu" and len(b1) == 3
+            and b1[:2] == ["$v0", "$zero"]
+            and after[0][0] == "sw" and len(ap) == 2 and ap[0] == "$v1"
+        ):
+            mem = mem_operand(b0[1])
+            mem2 = mem_operand(ap[1])
+            if mem and mem2 and mem[1] == "$a0" and mem2[1] == "$a1":
+                return (
+                    f"int f(int *p, int *q) {{ q[{mem2[0] // 4}] = p[{mem[0] // 4}]; "
+                    f"return {int(b1[2], 0)}; }}"
+                )
+
+    # --- array of structs lookup:
+    #     lui $r,%hi(SYM); sll $a0,$a0,SH; addiu $r,$r,%lo(SYM); addu ...
+    #     jr $ra; lw $v0,0(base)
+    if len(before) == 4 and len(after) == 1:
+        m = re.fullmatch(r"\$(\w+), %hi\((\w+)\)", before[0][1])
+        b1 = P(before[1])
+        b3 = P(before[3])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lui" and m
+            and before[1][0] == "sll" and len(b1) == 3
+            and b1[0] == "$a0" and b1[1] == "$a0"
+            and before[2][0] == "addiu"
+            and before[3][0] == "addu" and len(b3) == 3
+            and after[0][0] == "lw" and len(ap) == 2 and ap[0] == "$v0"
+        ):
+            base = m.group(1)
+            sym = m.group(2)
+            m2 = re.fullmatch(rf"\${base}, \${base}, %lo\({sym}\)", before[2][1])
+            mem = mem_operand(ap[1])
+            if m2 and mem and mem[0] == 0:
+                stride = 1 << int(b1[2], 0)
+                return (
+                    f"extern int {sym}[];\n"
+                    f"int f(int i) {{ return *(int *)((char *){sym} + i * {stride}); }}"
+                )
+
+    # --- vtable / zero initialiser:
+    #     lui $v1,%hi(SYM); daddu $v0,$a0,$zero; addiu $v1,$v1,%lo(SYM);
+    #     sw $zero,off($a0); jr $ra; sw $v1,off2($a0)
+    if len(before) == 4 and len(after) == 1:
+        m = re.fullmatch(r"\$v1, %hi\((\w+)\)", before[0][1])
+        m2 = re.fullmatch(r"\$v1, \$v1, %lo\((\w+)\)", before[2][1])
+        b3 = P(before[3])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lui" and m
+            and P(before[1]) == ["$v0", "$a0", "$zero"]
+            and before[2][0] == "addiu" and m2 and m2.group(1) == m.group(1)
+            and before[3][0] == "sw" and len(b3) == 2 and b3[0] == "$zero"
+            and after[0][0] == "sw" and len(ap) == 2 and ap[0] == "$v1"
+        ):
+            zmem = mem_operand(b3[1])
+            vmem = mem_operand(ap[1])
+            if zmem and zmem[1] == "$a0" and vmem and vmem[1] == "$a0":
+                sym = m.group(1)
+                return (
+                    f"extern int {sym};\n"
+                    f"void *f(int *p) {{ p[{zmem[0] // 4}] = 0; "
+                    f"p[{vmem[0] // 4}] = (int)&{sym}; return p; }}"
+                )
+
+    # --- set a field to a constant, returning it:
+    #     addiu $v0,$zero,imm; jr $ra; sw $v0,off($a0)
+    if len(before) == 1 and len(after) == 1:
+        b0 = P(before[0])
+        ap = P(after[0])
+        if (
+            before[0][0] == "addiu" and len(b0) == 3 and b0[:2] == ["$v0", "$zero"]
+            and after[0][0] == "sw" and len(ap) == 2 and ap[0] == "$v0"
+        ):
+            mem = mem_operand(ap[1])
+            if mem and mem[1] == "$a0":
+                imm = int(b0[2], 0)
+                return f"int f(int *p) {{ p[{mem[0] // 4}] = {imm}; return {imm}; }}"
+
+    # --- nonzero test: lw $v0,off($a0); jr $ra; sltu $v0,$zero,$v0
+    if len(before) == 1 and len(after) == 1:
+        b0 = P(before[0])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lw" and len(b0) == 2 and b0[0] == "$v0"
+            and after[0][0] == "sltu" and ap == ["$v0", "$zero", "$v0"]
+        ):
+            mem = mem_operand(b0[1])
+            if mem and mem[1] == "$a0":
+                return f"int f(int *p) {{ return p[{mem[0] // 4}] != 0; }}"
+
+    # --- pointer plus shifted index: lw $v0,off($a0); sll $a1,$a1,SH;
+    #     jr $ra; addu $v0,$v0,$a1
+    if len(before) == 2 and len(after) == 1:
+        b0 = P(before[0])
+        b1 = P(before[1])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lw" and len(b0) == 2 and b0[0] == "$v0"
+            and before[1][0] == "sll" and b1 == ["$a1", "$a1", b1[2]]
+            and after[0][0] == "addu" and ap == ["$v0", "$v0", "$a1"]
+        ):
+            mem = mem_operand(b0[1])
+            if mem and mem[1] == "$a0":
+                return (
+                    f"int f(int *p, int i) {{ return p[{mem[0] // 4}] + "
+                    f"(i << {int(b1[2], 0)}); }}"
+                )
+
+    # --- scaled struct array:
+    #     addiu $v0,$zero,SZ; lw $v1,off($a0); mult $a1,$a1,$v0;
+    #     addu $v1,$v1,$a1; jr $ra; lw $v0,off2($v1)
+    if len(before) == 4 and len(after) == 1:
+        b0 = P(before[0])
+        b1 = P(before[1])
+        b2 = P(before[2])
+        b3 = P(before[3])
+        ap = P(after[0])
+        if (
+            before[0][0] == "addiu" and len(b0) == 3 and b0[:2] == ["$v0", "$zero"]
+            and before[1][0] == "lw" and len(b1) == 2 and b1[0] == "$v1"
+            and before[2][0] == "mult" and b2 == ["$a1", "$a1", "$v0"]
+            and before[3][0] == "addu" and b3 == ["$v1", "$v1", "$a1"]
+            and after[0][0] == "lw" and len(ap) == 2 and ap[0] == "$v0"
+        ):
+            amem = mem_operand(b1[1])
+            dmem = mem_operand(ap[1])
+            if amem and amem[1] == "$a0" and dmem and dmem[1] == "$v1":
+                idx = amem[0] // 4
+                size = int(b0[2], 0)
+                return (
+                    "int f(int *p, int i) {\n"
+                    f'    register int base asm("$3") = p[{idx}];\n'
+                    f'    register int off asm("$5") = i * {size};\n'
+                    f"    return *(int *)(base + off + {dmem[0]});\n"
+                    "}"
+                )
+
+    # --- zero several consecutive fields, returning the pointer
+    if len(before) >= 2 and len(after) == 1 and P(before[0]) == ["$v0", "$a0", "$zero"]:
+        stores = before[1:] + after
+        offsets: list[int] = []
+        ok = True
+        for smn, sop in stores:
+            sp = [x.strip() for x in sop.split(",")]
+            if smn != "sw" or len(sp) != 2 or sp[0] != "$zero":
+                ok = False
+                break
+            mem = mem_operand(sp[1])
+            if not mem or mem[1] != "$a0":
+                ok = False
+                break
+            offsets.append(mem[0])
+        if ok and offsets:
+            lines = "\n".join(f"    r[{o // 4}] = 0;" for o in offsets)
+            return (
+                "int f(int *p) {\n"
+                '    register int *r asm("$2") = p;\n'
+                + lines + "\n"
+                + "    return (int)r;\n"
+                + "}"
+            )
+
+    # --- compare a second argument against a constant: xori; jr; sltiu 1
+    if len(before) == 1 and len(after) == 1:
+        b0 = P(before[0])
+        ap = P(after[0])
+        if (
+            before[0][0] == "xori" and len(b0) == 3 and b0[0] == "$v0" and b0[1] == "$a1"
+            and after[0][0] == "sltiu" and ap == ["$v0", "$v0", "0x1"]
+        ):
+            return f"int f(int x, int y) {{ return y == {int(b0[2], 0)}; }}"
+
+    # --- compare a field against a constant: lw; xori; jr; sltiu 1
+    if len(before) == 2 and len(after) == 1:
+        b0 = P(before[0])
+        b1 = P(before[1])
+        ap = P(after[0])
+        if (
+            before[0][0] == "lw" and len(b0) == 2 and b0[0] == "$v0"
+            and before[1][0] == "xori" and b1[:2] == ["$v0", "$v0"]
+            and after[0][0] == "sltiu" and ap == ["$v0", "$v0", "0x1"]
+        ):
+            mem = mem_operand(b0[1])
+            if mem and mem[1] == "$a0":
+                return (
+                    f"int f(int *p) {{ return p[{mem[0] // 4}] == {int(b1[2], 0)}; }}"
+                )
 
     # Global variable access: lui reg, %hi(SYM) ... <op> reg2, %lo(SYM)(reg)
     for i, (mn, op) in enumerate(insns):

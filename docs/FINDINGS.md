@@ -128,11 +128,18 @@ Matching flags: `-O2 -G0 -mabi=eabi -march=r5900 -falign-functions=4`.
 objects past the tightly-packed retail layout. No code uses GP-relative
 addressing, confirming `-G0`.
 
-Matching so far: **314 functions** (see `matched.txt`). The batch matcher
+Matching so far: **819 functions** (see `matched.txt`). The batch matcher
 (`tools/auto_match.py`) recognizes simple shapes and compiles them with the
 original compiler; `tools/compare.py` applies relocations (`jal`, `%hi`/`%lo`,
 32-bit pointers) against the recovered symbol map before comparing bytes, which
 unlocked calls and global-variable accessors.
+
+Recognized families now include trivial wrappers around `jal` (constant,
+pass-through, and loaded arguments), field getters/setters, field exchanges and
+copies, return-constant/return-argument stubs, vtable/float constructors,
+array-of-struct lookups, multi-field zero initialisers, and comparison stubs.
+Some shapes need a register hint to reproduce ee-gcc's allocation, e.g.
+`register int *r asm("$2") = p;`.
 
 Matched C is compiled by ee-gcc and linked into the main build in place of its
 assembly; the build still reproduces the retail sha1. When a matched function
