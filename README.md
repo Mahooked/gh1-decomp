@@ -10,12 +10,13 @@ Engine toolchain into a byte-identical copy of the retail executable.
 
 - [x] Disc inspected and retail ELF extracted
 - [x] Project split with `splat` (code, VU microcode, data, rodata, bss)
-- [ ] Symbol map recovered
+- [x] Preliminary symbol map: 8,720 function entry points recovered by spimdisasm
+- [ ] Symbol map cleaned up and named
 - [ ] First matching function
 - [ ] Full binary match
 
 Nothing is matched yet. `asm/` is currently a generated split of the retail
-binary.
+binary, one file per function.
 
 ## Requirements
 
