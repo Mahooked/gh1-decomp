@@ -18,7 +18,7 @@ EE_BIN = Path(
 MSYS_BIN = OLD_ROOT / "msys" / "1.0" / "bin"
 MINGW_BIN = OLD_ROOT / "bin"
 
-DEFAULT_FLAGS = os.environ.get("MATCH_FLAGS", "-O2 -G0 -mabi=eabi -march=r5900")
+DEFAULT_FLAGS = os.environ.get("MATCH_FLAGS", "-O2 -G0 -mabi=eabi -march=r5900 -falign-functions=4")
 
 
 def env() -> dict[str, str]:

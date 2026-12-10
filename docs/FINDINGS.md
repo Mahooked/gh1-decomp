@@ -122,19 +122,22 @@ Quirks that had to be handled (see `tools/post_split.py` and `tools/build.py`):
 
 The retail executable was built with **ee-gcc 3.2.3** (GCC 3.2.3, MIPS R5900
 target). It is available in the 2018 prebuilt Windows ps2toolchain package.
-Matching flags so far: `-O2 -G0 -mabi=eabi -march=r5900`.
+Matching flags: `-O2 -G0 -mabi=eabi -march=r5900 -falign-functions=4`.
 
-First matching functions (`tools/match.py`, see `matched.txt`):
+`-falign-functions=4` matters: GCC's default 16-byte function alignment pads
+objects past the tightly-packed retail layout. No code uses GP-relative
+addressing, confirming `-G0`.
 
-| Function | C |
-| --- | --- |
-| `func_00102730` | `void func_00102730(void) {}` |
-| `func_00108900` | `int func_00108900(int *p) { return p[6]; }` |
-| `func_001135A8` | `void func_001135A8(int *p, int v) { p[36] = v; }` |
-| `func_00117418` | `int func_00117418(int *p) { return p[51]; }` |
+Matching so far: **314 functions** (see `matched.txt`). The batch matcher
+(`tools/auto_match.py`) recognizes simple shapes and compiles them with the
+original compiler; `tools/compare.py` applies relocations (`jal`, `%hi`/`%lo`,
+32-bit pointers) against the recovered symbol map before comparing bytes, which
+unlocked calls and global-variable accessors.
 
 Matched C is compiled by ee-gcc and linked into the main build in place of its
-assembly; the build still reproduces the retail sha1.
+assembly; the build still reproduces the retail sha1. When a matched function
+was followed by alignment padding in the original assembly, `gen_splat.py`
+emits an explicit pad subsegment so following functions keep their addresses.
 
 ## Open questions
 

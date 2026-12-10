@@ -15,11 +15,14 @@ Engine toolchain into a byte-identical copy of the retail executable.
 - [x] **Baseline build**: the full split reassembles and links to the exact retail image (`sha1 0f9473...`)
 - [x] Original compiler identified: `ee-gcc 3.2.3`
 - [x] First byte-matching functions (`-O2 -G0 -mabi=eabi -march=r5900`), tracked in `matched.txt`
+- [x] 314 functions matched (accessors, global getters/setters, exchanges, constant returns)
 - [ ] Symbol map cleaned up and named
 - [ ] Full binary match
 
-Nothing is matched yet. `asm/` is currently a generated split of the retail
-binary, one file per function.
+314 of the 8,720 recovered functions now have a byte-matching C implementation in
+`src/`; the rest of `asm/` is the generated split of the retail binary. Every
+matched function is compiled with the original `ee-gcc 3.2.3` and linked in
+place of its assembly, and the full build still hashes to the retail image.
 
 ## Requirements
 

@@ -1,6 +1,7 @@
 # Functions with a byte-matching C implementation in src/
 # name size
 func_00101118 0x8
+func_00101F30 0x10
 func_00102730 0x8
 func_00102B70 0x8
 func_00102B78 0x8
@@ -47,6 +48,7 @@ func_00161F38 0x8
 func_00164048 0x8
 func_00174378 0x8
 func_00176380 0x8
+func_00177B68 0xC
 func_0017A740 0x8
 func_0017AA10 0x8
 func_0017BEF8 0x8
@@ -64,12 +66,16 @@ func_001BC8B8 0x8
 func_001D4210 0x8
 func_001D5CA0 0x8
 func_001DCBC8 0x8
+func_001F2398 0xC
 func_001F8EC8 0x8
 func_002035C0 0x8
 func_00204430 0x8
+func_00205850 0x10
+func_00205860 0x10
 func_00207498 0x8
 func_0020ED30 0x8
 func_002121E8 0x8
+func_00212E48 0xC
 func_00214330 0x8
 func_00215310 0x8
 func_00217AB0 0x8
@@ -91,6 +97,10 @@ func_00222360 0x8
 func_00222368 0x8
 func_00222370 0x8
 func_00222378 0x8
+func_002239E0 0xC
+func_00224248 0xC
+func_00224260 0xC
+func_002243D0 0xC
 func_00224BC0 0x8
 func_00224FC0 0x8
 func_00224FC8 0x8
@@ -104,13 +114,17 @@ func_00228950 0x8
 func_00228A58 0x8
 func_00228A60 0x8
 func_00228A68 0x8
+func_00228B78 0xC
+func_0022AB98 0xC
 func_0022C890 0x8
 func_0022C898 0x8
 func_0022CB48 0x8
+func_0022ECA8 0xC
 func_00235C40 0x8
 func_00235E00 0x8
 func_002389A0 0x8
 func_0023AF20 0x8
+func_0023B2C0 0xC
 func_0023B3A8 0x8
 func_0023BD88 0x8
 func_00240458 0x8
@@ -132,8 +146,11 @@ func_002630A8 0x8
 func_00263678 0x8
 func_00265760 0x8
 func_002661B0 0x8
+func_00277260 0xC
 func_00286520 0x8
 func_00286528 0x8
+func_00287D40 0xC
+func_002890E0 0xC
 func_002988B8 0x8
 func_002988C0 0x8
 func_002988C8 0x8

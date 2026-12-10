@@ -129,16 +129,16 @@ def load_symbols() -> dict[int, str]:
     return funcs
 
 
-def load_matched() -> set[str]:
+def load_matched() -> dict[str, int]:
     path = ROOT / "matched.txt"
     if not path.exists():
-        return set()
-    names = set()
+        return {}
+    out: dict[str, int] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         parts = line.split()
         if len(parts) == 2 and not line.startswith("#"):
-            names.add(parts[0])
-    return names
+            out[parts[0]] = int(parts[1], 0)
+    return out
 
 
 def main() -> int:
@@ -164,9 +164,21 @@ def main() -> int:
             first = addrs[0] - VRAM_BASE if addrs else end
             if first > start:
                 lines.append(f"      - [0x{start:06X}, asm, {prefix}/pad_{start:06X}]")
-            for addr in addrs:
-                kind_s = "c" if funcs[addr] in matched else "asm"
-                lines.append(f"      - [0x{addr - VRAM_BASE:06X}, {kind_s}, {prefix}/{funcs[addr]}]")
+            for idx, addr in enumerate(addrs):
+                off = addr - VRAM_BASE
+                name = funcs[addr]
+                # The subsegment runs until the next symbol (or region end).
+                nxt = addrs[idx + 1] - VRAM_BASE if idx + 1 < len(addrs) else end
+                if name in matched:
+                    size = matched[name]
+                    lines.append(f"      - [0x{off:06X}, c, {prefix}/{name}]")
+                    # A compiled C function does not reproduce the trailing
+                    # alignment padding that the original assembly carried, so
+                    # emit it explicitly to keep following functions in place.
+                    if off + size < nxt:
+                        lines.append(f"      - [0x{off + size:06X}, asm, {prefix}/pad_{off + size:06X}]")
+                else:
+                    lines.append(f"      - [0x{off:06X}, asm, {prefix}/{name}]")
             if not addrs:
                 lines.append(f"      - [0x{start:06X}, asm, {prefix}/0x{start:06X}]")
         else:

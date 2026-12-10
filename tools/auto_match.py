@@ -20,6 +20,7 @@ from pathlib import Path
 from elftools.elf.elffile import ELFFile
 
 from ee_gcc import DEFAULT_FLAGS, compile_c
+from compare import compare, load_symbol_values
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM = ROOT / "build" / "SLUS_212.24.rom"
@@ -72,12 +73,15 @@ def parse_function(path: Path) -> tuple[str, list[tuple[str, str]]] | None:
     m = re.search(r"nonmatching\s+(\S+),\s*(0x[0-9A-Fa-f]+)", text)
     if not m:
         return None
+    # Trust the declared size: spimdisasm emits padding `nop`s after the
+    # function that belong to the next symbol, not to this one.
+    size = int(m.group(2), 16)
     insns = []
     for line in text.splitlines():
         im = INSN_RE.search(line)
         if im:
             insns.append((im.group(2), " ".join(im.group(3).split())))
-    return m.group(1), insns
+    return m.group(1), insns[: size // 4]
 
 
 def mem_operand(op: str) -> tuple[int, str] | None:
@@ -176,12 +180,60 @@ def candidate(insns: list[tuple[str, str]], name: str) -> str | None:
         if mn == "ori" and len(parts) == 3 and parts[0] == "$v0" and parts[1] == "$zero":
             return f"int f(void) {{ return {int(parts[2], 0)}; }}"
 
+    # Global variable access: lui reg, %hi(SYM) ... <op> reg2, %lo(SYM)(reg)
+    for i, (mn, op) in enumerate(insns):
+        if mn != "lui":
+            continue
+        m = re.fullmatch(r"\$(\w+), %hi\((\w+)\)", op)
+        if not m:
+            continue
+        base, sym = m.groups()
+        loads: list[str] = []
+        stores: list[str] = []
+        for mn2, op2 in insns[i + 1 :]:
+            m2 = re.fullmatch(r"\$(\w+), %lo\((\w+)\)\(\$(\w+)\)", op2)
+            if not m2 or m2.group(2) != sym or m2.group(3) != base:
+                continue
+            dst = "$" + m2.group(1)
+            if mn2 in ("lw", "lh", "lhu", "lb", "lbu", "lwc1", "ldc1"):
+                loads.append(dst)
+            elif mn2 in ("sw", "sh", "sb", "swc1", "sdc1"):
+                stores.append(dst)
+
+        if not loads and not stores:
+            continue
+
+        # An exchange: load old value into $v0, store argument, return old.
+        if "$a0" in stores and "$v0" in loads:
+            return f"extern int {sym}; int f(int v) {{ int old = {sym}; {sym} = v; return old; }}"
+
+        # Store a constant that also sets the return value in $v0.
+        ret_const = None
+        for mn2, op2 in insns[i + 1 :]:
+            p2 = [x.strip() for x in op2.split(",")]
+            if mn2 in ("addiu", "ori") and len(p2) == 3 and p2[0] == "$v0" and p2[1] == "$zero":
+                ret_const = int(p2[2], 0)
+                break
+
+        if "$a0" in stores:
+            return f"extern int {sym}; void f(int v) {{ {sym} = v; }}"
+        if "$zero" in stores:
+            if ret_const is not None:
+                return f"extern int {sym}; int f(void) {{ {sym} = 0; return {ret_const}; }}"
+            return f"extern int {sym}; void f(void) {{ {sym} = 0; }}"
+        if "$v1" in stores and "$v1" not in loads:
+            for mn3, op3 in insns[:i]:
+                mem3 = mem_operand(op3.split(",", 1)[-1].strip()) if "," in op3 else None
+                if mn3 == "lw" and op3.startswith("$v1,") and mem3 and mem3[1] == "$a0":
+                    return f"extern int {sym}; void f(int *p) {{ {sym} = p[{mem3[0] // 4}]; }}"
+        if "$v0" in loads:
+            return f"extern int {sym}; int f(void) {{ return {sym}; }}"
+        if "$f0" in loads:
+            return f"extern float {sym}; float f(void) {{ return {sym}; }}"
+        if "$f12" in stores:
+            return f"extern float {sym}; void f(float v) {{ {sym} = v; }}"
+
     return None
-
-
-def object_text(path: Path) -> bytes:
-    with path.open("rb") as f:
-        return ELFFile(f).get_section_by_name(".text").data()
 
 
 def main() -> int:
@@ -194,6 +246,7 @@ def main() -> int:
     rom = ROM.read_bytes()
     addresses = load_addresses()
     matched = load_matched()
+    symbol_values = load_symbol_values()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     attempts = 0
@@ -224,7 +277,8 @@ def main() -> int:
             continue
         addr = addresses[name]
         retail = rom[addr - 0x100000 : addr - 0x100000 + size]
-        if object_text(obj) == retail:
+        ok, _ = compare(obj, retail, symbol_values)
+        if ok:
             matched[name] = size
             hits += 1
         else:

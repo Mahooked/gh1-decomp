@@ -23,6 +23,7 @@ from capstone import Cs, CS_ARCH_MIPS, CS_MODE_MIPS32, CS_MODE_LITTLE_ENDIAN
 from elftools.elf.elffile import ELFFile
 
 from ee_gcc import DEFAULT_FLAGS, compile_c
+from compare import compare, load_symbol_values
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM = ROOT / "build" / "SLUS_212.24.rom"
@@ -108,18 +109,21 @@ def main() -> int:
     if proc.returncode != 0:
         print(proc.stderr or proc.stdout, file=sys.stderr)
         return 1
-    built = object_text(out)
+    ok, patched = compare(out, retail, load_symbol_values())
 
-    if retail == built:
+    if ok:
         record_match(name, size)
         print(f"MATCH: {name} (0x{size:X} bytes) with flags: {args.flags}")
         return 0
 
-    print(f"NO MATCH: {name} (retail 0x{size:X}, built 0x{len(built):X}) with flags: {args.flags}")
+    print(f"NO MATCH: {name} (retail 0x{size:X}) with flags: {args.flags}")
     print("retail:")
     print("\n".join(disasm(retail, addr)))
-    print("built:")
-    print("\n".join(disasm(built, addr)))
+    if isinstance(patched, bytes):
+        print("built (relocations applied):")
+        print("\n".join(disasm(patched, addr)))
+    else:
+        print(f"built: could not resolve relocations: {patched}")
     return 1
 
 
