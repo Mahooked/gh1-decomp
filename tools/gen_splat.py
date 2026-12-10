@@ -129,8 +129,21 @@ def load_symbols() -> dict[int, str]:
     return funcs
 
 
+def load_matched() -> set[str]:
+    path = ROOT / "matched.txt"
+    if not path.exists():
+        return set()
+    names = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) == 2 and not line.startswith("#"):
+            names.add(parts[0])
+    return names
+
+
 def main() -> int:
     funcs = load_symbols()
+    matched = load_matched()
     lines: list[str] = [HEADER]
     lines.append("segments:")
     lines.append("  - name: cod")
@@ -152,7 +165,8 @@ def main() -> int:
             if first > start:
                 lines.append(f"      - [0x{start:06X}, asm, {prefix}/pad_{start:06X}]")
             for addr in addrs:
-                lines.append(f"      - [0x{addr - VRAM_BASE:06X}, asm, {prefix}/{funcs[addr]}]")
+                kind_s = "c" if funcs[addr] in matched else "asm"
+                lines.append(f"      - [0x{addr - VRAM_BASE:06X}, {kind_s}, {prefix}/{funcs[addr]}]")
             if not addrs:
                 lines.append(f"      - [0x{start:06X}, asm, {prefix}/0x{start:06X}]")
         else:

@@ -133,6 +133,9 @@ First matching functions (`tools/match.py`, see `matched.txt`):
 | `func_001135A8` | `void func_001135A8(int *p, int v) { p[36] = v; }` |
 | `func_00117418` | `int func_00117418(int *p) { return p[51]; }` |
 
+Matched C is compiled by ee-gcc and linked into the main build in place of its
+assembly; the build still reproduces the retail sha1.
+
 ## Open questions
 
 - **Compiler version.** `.comment` is stripped and no GCC version string

@@ -77,7 +77,9 @@ py tools/match.py func_00102730
 `tools/match.py` compiles the C with `ee-gcc`, extracts `.text`, and compares
 it byte-for-byte with the retail image slice. Default flags are
 `-O2 -G0 -mabi=eabi -march=r5900` (override with `--flags` or `MATCH_FLAGS`).
-Matched functions are tracked in `matched.txt`.
+Matched functions are tracked in `matched.txt`, and `tools/gen_splat.py` emits
+them as `c` subsegments so the main build compiles them with ee-gcc and links
+them in place of their assembly - the retail sha1 check still passes.
 
 ## Repository layout
 

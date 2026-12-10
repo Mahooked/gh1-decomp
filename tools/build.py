@@ -22,6 +22,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from ee_gcc import compile_c
+
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
 ASM = ROOT / "asm"
@@ -108,6 +110,16 @@ def main() -> int:
                 print(f"  {i}/{len(sources)}")
     if failed:
         return 1
+
+    c_sources = sorted((ROOT / "src").rglob("*.c"))
+    if c_sources:
+        print(f"compiling {len(c_sources)} C files with ee-gcc")
+        for src in c_sources:
+            obj = BUILD / "src" / src.relative_to(ROOT / "src").with_suffix(".o")
+            proc = compile_c(src, obj)
+            if proc.returncode != 0:
+                print(proc.stderr or proc.stdout, file=sys.stderr)
+                return 1
 
     BUILD.mkdir(exist_ok=True)
     # The splat linker script references every object by name, so we must not
