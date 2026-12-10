@@ -100,6 +100,24 @@ committed as assets.
   [string_refs.md](string_refs.md). Example: `func_0010ADF8` references
   `scoring`, `func_00143240` references `animate_transition`.
 
+## Build
+
+The split reassembles to a byte-identical copy of the loaded image
+(`sha1 0f9473968ff5b7cbd2ca6f5bd422de11610d3b6f`) with the ps2dev Windows
+toolchain (EE GCC 15.2.0, binutils 2.45.1). This is the baseline: any change
+that breaks it shows up immediately.
+
+Quirks that had to be handled (see `tools/post_split.py` and `tools/build.py`):
+
+- spimdisasm emits `.align 3` (8 bytes) per function, but retail functions are
+  4-byte aligned; GAS pads the section, shifting everything after it.
+- `.gcc_except_table` is exactly `0x94` bytes; the rest up to `.sbss` is
+  padding that is not part of the loaded image.
+- `.sbss` starts at `0x343A80` (0x80-aligned), not at the next 16-byte
+  boundary.
+- This binutils build miscomputes the two-argument `ALIGN(., N)` form.
+- splat's `COMMON .scommon` wildcards pull stray symbols into the bss layout.
+
 ## Open questions
 
 - **Compiler version.** `.comment` is stripped and no GCC version string

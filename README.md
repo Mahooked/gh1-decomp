@@ -12,6 +12,7 @@ Engine toolchain into a byte-identical copy of the retail executable.
 - [x] Project split with `splat` (code, VU microcode, data, rodata, bss)
 - [x] Preliminary symbol map: 8,720 function entry points recovered by spimdisasm
 - [x] Entry point traced: `_start` -> `main`, engine notes in [docs/FINDINGS.md](docs/FINDINGS.md)
+- [x] **Baseline build**: the full split reassembles and links to the exact retail image (`sha1 0f9473...`)
 - [ ] Symbol map cleaned up and named
 - [ ] First matching function
 - [ ] Full binary match
@@ -38,13 +39,27 @@ py -m pip install pyelftools splat64 spimdisasm rabbitizer n64img pygfxd crunch6
 # Extract the flat image and split it
 py tools/extract_rom.py
 py -m splat split splat.yaml
+py tools/post_split.py
 ```
 
-Then, once `ee-gcc` is on PATH:
+### Toolchain
+
+The EE toolchain used for the baseline build is the prebuilt Windows release from
+[ps2dev/ps2dev](https://github.com/ps2dev/ps2dev/releases) (`ps2dev-windows-latest.tar.gz`),
+extracted to e.g. `C:\AIC\ps2dev`. It contains GCC 15.2.0 for
+`mips64r5900el-ps2-elf`. The release binaries are 32-bit and need the i686
+MinGW runtime DLLs (`libwinpthread-1`, `libiconv-2`, `libzstd`, `libgmp-10`,
+`libisl-23`, `libmpc-3`, `libmpfr-6`, `libgcc_s_dw2-1`, `libstdc++-6`) next to
+`ee/bin` or on `PATH`. Point the build at it with `EE_BIN`:
 
 ```sh
-make        # assemble, link and verify against the retail image
+$env:EE_BIN = "C:\AIC\ps2dev\ee\bin"
+py tools/build.py --jobs 12
 ```
+
+`tools/build.py` assembles every split file, links with `SLUS_212.24.ld`, and
+verifies the result against the retail sha1. The Makefile is a thin wrapper
+around the same script.
 
 ## Repository layout
 

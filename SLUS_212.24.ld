@@ -34906,7 +34906,7 @@ SECTIONS
         build/asm/cod/func_002EC320.o(.gcc_except_table*);
         build/asm/cod/func_002EC728.o(.gcc_except_table*);
         build/asm/cod/func_002EC850.o(.gcc_except_table*);
-        build/asm/data/cod/0x233980.gcc_except_table.o(.gcc_except_table*);
+        build/asm/data/cod/0x243980.gcc_except_table.o(.gcc_except_table*);
         . = ALIGN(., 16);
         cod_GCC_EXCEPT_TABLE_END = .;
         cod_GCC_EXCEPT_TABLE_SIZE = ABSOLUTE(cod_GCC_EXCEPT_TABLE_END - cod_GCC_EXCEPT_TABLE_START);

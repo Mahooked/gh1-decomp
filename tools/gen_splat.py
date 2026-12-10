@@ -27,17 +27,19 @@ VRAM_BASE = 0x100000
 
 SYMBOL_LINE_RE = re.compile(r"^(\S+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;\s*(?://\s*type:(\w+))?")
 
-# (rom_start, rom_end, kind, name)
+# (rom_start, rom_end, kind, name, optional explicit size)
 # kind: "asm" for EE code, "textbin" for raw VU microcode, "data"/"rodata"/
 # "gcc_except_table" for data sections.
 REGIONS = [
-    (0x000000, 0x1E4A20, "asm", "cod"),
-    (0x1E4A20, 0x1E8130, "textbin", "cod"),
-    (0x1E8130, 0x1EB5D8, "asm", "cod"),
-    (0x1EB5D8, 0x1EC900, "asm", "cod"),
-    (0x1EC900, 0x1FDB00, "data", "cod"),
-    (0x1FDB00, 0x233980, "rodata", "cod"),
-    (0x233980, 0x233A14, "gcc_except_table", "cod"),
+    (0x000000, 0x1E4A20, "asm", "cod", None),
+    (0x1E4A20, 0x1E8130, "textbin", "cod", None),
+    (0x1E8130, 0x1EB5D8, "asm", "cod", None),
+    (0x1EB5D8, 0x1EC900, "asm", "cod", None),
+    (0x1EC900, 0x1FDB00, "data", "cod", None),
+    (0x1FDB00, 0x243980, "rodata", "cod", None),
+    # The 0x6C bytes after the except table are alignment padding before
+    # .sbss, not part of the loaded image, so pin the exact section size.
+    (0x243980, 0x243A14, "gcc_except_table", "cod", 0x94),
 ]
 
 NOBITS = [
@@ -139,7 +141,7 @@ def main() -> int:
     lines.append("    subalign: null")
     lines.append("    subsegments:")
 
-    for start, end, kind, prefix in REGIONS:
+    for start, end, kind, prefix, size in REGIONS:
         if kind == "asm":
             # Function sizes are inferred from the next subsegment, so we emit
             # functions in address order and let the last one run to the end of
@@ -154,7 +156,8 @@ def main() -> int:
             if not addrs:
                 lines.append(f"      - [0x{start:06X}, asm, {prefix}/0x{start:06X}]")
         else:
-            lines.append(f"      - [0x{start:06X}, {kind}, {prefix}/0x{start:06X}]")
+            size_arg = f", 0x{size:X}" if size is not None else ""
+            lines.append(f"      - [0x{start:06X}, {kind}, {prefix}/0x{start:06X}{size_arg}]")
 
     for kind, vram in NOBITS:
         lines.append(f"      - {{ type: {kind}, vram: 0x{vram:08X}, name: cod/0x{vram:08X} }}")

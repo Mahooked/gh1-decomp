@@ -8792,7 +8792,7 @@ segments:
       - [0x1EC850, asm, cod/func_002EC850]
       - [0x1EC900, data, cod/0x1EC900]
       - [0x1FDB00, rodata, cod/0x1FDB00]
-      - [0x233980, gcc_except_table, cod/0x233980]
+      - [0x243980, gcc_except_table, cod/0x243980, 0x94]
       - { type: sbss, vram: 0x00343A80, name: cod/0x00343A80 }
       - { type: bss, vram: 0x00344000, name: cod/0x00344000 }
   - [0x243A14]
