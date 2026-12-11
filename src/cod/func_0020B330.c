@@ -1,6 +1,1 @@
-int func_0020B330(int *p, float *q) {
-    register int *r asm("$2") = p;
-    r[1] = 1;
-    *(float *)((char *)r + 0) = q[13];
-    return (int)r;
-}
+int func_0020B330(int *p, float *q) { float x=q[13]; p[1]=1; *(float *)p=x; return (int)p; }

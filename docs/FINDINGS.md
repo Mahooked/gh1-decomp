@@ -120,15 +120,30 @@ Quirks that had to be handled (see `tools/post_split.py` and `tools/build.py`):
 
 ## Compiler
 
-The retail executable was built with **ee-gcc 3.2.3** (GCC 3.2.3, MIPS R5900
-target). It is available in the 2018 prebuilt Windows ps2toolchain package.
-Matching flags: `-O2 -G0 -mabi=eabi -march=r5900 -falign-functions=4`.
+The retail executable was built with **SN Systems ee-gcc 2.95.3**
+(`2.95.3-136`), the ProDG-era EE compiler preserved in the decomp.me compiler
+archive (`ee-gcc2.95.3-136.tar.gz`). Matching flags: `-O2 -G0`.
 
-`-falign-functions=4` matters: GCC's default 16-byte function alignment pads
-objects past the tightly-packed retail layout. No code uses GP-relative
-addressing, confirming `-G0`.
+The identification is conclusive from the callee-saved prologue. Retail saves
+`$s0-$s7` with `sq` and places `$ra` in the *first* frame slot, e.g.
 
-Matching so far: **819 functions** (see `matched.txt`). The batch matcher
+```
+addiu sp,sp,-0x20
+sq    s0,0x10(sp)
+sd    ra,0x0(sp)
+...
+ld    ra,0x0(sp)
+lq    s0,0x10(sp)
+```
+
+while the later Sony 3.2.3 build emits `sd` saves, `$s` first and `$ra` last.
+Recompiling a real retail function (`func_00297D28`) with `2.95.3-136 -O2 -G0`
+reproduces it byte-for-byte, and **838/838** previously matched functions still
+match, so the whole matched set now uses this compiler.
+
+`-G0` matters: no code uses GP-relative addressing.
+
+Matching so far: **838 functions** (see `matched.txt`). The batch matcher
 (`tools/auto_match.py`) recognizes simple shapes and compiles them with the
 original compiler; `tools/compare.py` applies relocations (`jal`, `%hi`/`%lo`,
 32-bit pointers) against the recovered symbol map before comparing bytes, which
@@ -149,9 +164,8 @@ emits an explicit pad subsegment so following functions keep their addresses.
 ## Open questions
 
 - **Compiler version.** `.comment` is stripped and no GCC version string
-  survives. The exact `ee-gcc` version is needed for byte matching; a debug
-  executable (Project Deluge / milo-executable-library) would likely reveal
-  it.
+  survives, but code generation identifies SN Systems `ee-gcc 2.95.3`
+  (`2.95.3-136`); its exact ProDG service pack is still unconfirmed.
 - **Function boundaries.** The 8,720 entries come from spimdisasm heuristics
   (jal targets, prologues) and need verification; some may be mid-function
   labels.

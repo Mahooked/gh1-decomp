@@ -13,22 +13,24 @@ Engine toolchain into a byte-identical copy of the retail executable.
 - [x] Preliminary symbol map: 8,720 function entry points recovered by spimdisasm
 - [x] Entry point traced: `_start` -> `main`, engine notes in [docs/FINDINGS.md](docs/FINDINGS.md)
 - [x] **Baseline build**: the full split reassembles and links to the exact retail image (`sha1 0f9473...`)
-- [x] Original compiler identified: `ee-gcc 3.2.3`
-- [x] First byte-matching functions (`-O2 -G0 -mabi=eabi -march=r5900`), tracked in `matched.txt`
-- [x] 819 functions matched (accessors, wrappers, constructors, constant returns)
+- [x] Original compiler identified: SN Systems `ee-gcc 2.95.3` (`2.95.3-136`)
+- [x] First byte-matching functions (`-O2 -G0`), tracked in `matched.txt`
+- [x] 838 functions matched (accessors, wrappers, constructors, constant returns)
 - [ ] Symbol map cleaned up and named
 - [ ] Full binary match
 
-819 of the 8,720 recovered functions now have a byte-matching C implementation in
+838 of the 8,720 recovered functions now have a byte-matching C implementation in
 `src/`; the rest of `asm/` is the generated split of the retail binary. Every
-matched function is compiled with the original `ee-gcc 3.2.3` and linked in
-place of its assembly, and the full build still hashes to the retail image.
+matched function is compiled with the original SN Systems `ee-gcc 2.95.3` and
+linked in place of its assembly, and the full build still hashes to the retail
+image.
 
 ## Requirements
 
 - Python 3.10+ with `pyelftools`, `splat64`, `spimdisasm`, `rabbitizer`,
   `n64img`, `pygfxd`, `crunch64`
 - A PlayStation 2 Emotion Engine toolchain (`ee-gcc`) for building and matching
+  (SN Systems 2.95.3 for matching, modern binutils for assembling/linking)
 - Your own copy of the game
 
 ## Setup
@@ -67,10 +69,11 @@ around the same script.
 
 ## Matching
 
-The original compiler is the classic Sony-derived **ee-gcc 3.2.3**, available in
-the 2018 prebuilt Windows ps2toolchain package
-([ps2dev/ps2toolchain](https://github.com/ps2dev/ps2toolchain/releases)). The
-matching workflow:
+The original compiler is **SN Systems' ee-gcc 2.95.3** (`2.95.3-136`), the
+ProDG-era EE compiler archived by decomp.me
+(`ee-gcc2.95.3-136.tar.gz`). Unlike the later Sony 2.9/3.2 builds, it emits the
+retail callee-saved prologue: `sq` saves with `sd $ra` in slot 0. Set `EE_GCC`
+to its `ee-gcc.exe`, or `EE_SN_BIN` to the `bin` directory. The workflow:
 
 ```sh
 # Write the C implementation in src/cod/<function>.c, then:
@@ -78,8 +81,8 @@ py tools/match.py func_00102730
 ```
 
 `tools/match.py` compiles the C with `ee-gcc`, extracts `.text`, and compares
-it byte-for-byte with the retail image slice. Default flags are
-`-O2 -G0 -mabi=eabi -march=r5900` (override with `--flags` or `MATCH_FLAGS`).
+it byte-for-byte with the retail image slice. Default flags are `-O2 -G0`
+(override with `--flags` or `MATCH_FLAGS`).
 Matched functions are tracked in `matched.txt`, and `tools/gen_splat.py` emits
 them as `c` subsegments so the main build compiles them with ee-gcc and links
 them in place of their assembly - the retail sha1 check still passes.

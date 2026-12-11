@@ -1,1 +1,1 @@
-int func_0014A220(int *p) { p[61] = 1; return 1; }
+int func_0014A220(int *p) { register int v asm("$2") = 1; p[61]=v; return v; }
