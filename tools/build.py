@@ -113,10 +113,19 @@ def main() -> int:
 
     c_sources = sorted((ROOT / "src").rglob("*.c"))
     if c_sources:
+        sce = set()
+        sce_path = ROOT / "matched_sce.txt"
+        if sce_path.exists():
+            sce = {
+                line.strip()
+                for line in sce_path.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.startswith("#")
+            }
         print(f"compiling {len(c_sources)} C files with ee-gcc")
         for src in c_sources:
             obj = BUILD / "src" / src.relative_to(ROOT / "src").with_suffix(".o")
-            proc = compile_c(src, obj)
+            compiler = "sce" if src.stem in sce else "sn"
+            proc = compile_c(src, obj, compiler=compiler)
             if proc.returncode != 0:
                 print(proc.stderr or proc.stdout, file=sys.stderr)
                 return 1
