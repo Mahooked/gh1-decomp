@@ -143,7 +143,7 @@ match, so the whole matched set now uses this compiler.
 
 `-G0` matters: no code uses GP-relative addressing.
 
-Matching so far: **1508 functions** (see `matched.txt`). The batch matcher
+Matching so far: **1581 functions** (see `matched.txt`). The batch matcher
 (`tools/auto_match.py`) recognizes simple shapes and compiles them with the
 original compiler; `tools/compare.py` applies relocations (`jal`, `%hi`/`%lo`,
 32-bit pointers) against the recovered symbol map before comparing bytes, which
