@@ -115,6 +115,10 @@ def _arg_setup(insn: tuple[str, str]) -> tuple[int, str, set[int]] | None:
         return None
     dst = int(m.group(1))
 
+    # argument setup: $aN = constant
+    if mn == "la" and len(parts) == 2:
+        return dst, f"(int)&{parts[1]}", set()
+
     # constant: $aN = imm
     if mn in ("addiu", "ori") and len(parts) == 3 and parts[1] == "$zero":
         return dst, str(int(parts[2], 0)), set()
@@ -147,6 +151,30 @@ def _arg_setup(insn: tuple[str, str]) -> tuple[int, str, set[int]] | None:
     return None
 
 
+def _merge_addr_pairs(
+    insns: list[tuple[str, str]],
+) -> list[tuple[str, str]]:
+    """Fold `lui $aN,%hi(SYM)` + `addiu $aN,$aN,%lo(SYM)` into one `la`."""
+    out: list[tuple[str, str]] = []
+    pending: dict[int, str] = {}
+    for mn, op in insns:
+        if mn == "lui":
+            m = re.fullmatch(r"\$a([0-3]), %hi\((\w+)\)", op)
+            if m:
+                pending[int(m.group(1))] = m.group(2)
+                continue
+        if mn == "addiu":
+            m = re.fullmatch(r"\$a([0-3]), \$a([0-3]), %lo\((\w+)\)", op)
+            if m and m.group(1) == m.group(2):
+                reg = int(m.group(1))
+                if pending.get(reg) == m.group(3):
+                    out.append(("la", f"$a{reg}, {m.group(3)}"))
+                    del pending[reg]
+                    continue
+        out.append((mn, op))
+    return out
+
+
 def wrapper_candidate(insns: list[tuple[str, str]]) -> str | None:
     """Recognize `save ra; jal target; [args]; restore ra; return` thunks.
 
@@ -155,6 +183,7 @@ def wrapper_candidate(insns: list[tuple[str, str]]) -> str | None:
     """
     if len(insns) < 5:
         return None
+    insns = _merge_addr_pairs(insns)
 
     # addiu $sp, $sp, -N
     mn, op = insns[0]
@@ -193,6 +222,12 @@ def wrapper_candidate(insns: list[tuple[str, str]]) -> str | None:
     save_off = op.split(",", 1)[1].strip()
     i += 1
 
+    # argument setup between the ra save and the call
+    while i < len(insns) and insns[i][0] != "jal":
+        if not add_setup(insns[i]):
+            return None
+        i += 1
+
     # jal target
     if i >= len(insns) or insns[i][0] != "jal":
         return None
@@ -204,6 +239,16 @@ def wrapper_candidate(insns: list[tuple[str, str]]) -> str | None:
         if insns[i][0] != "nop" and not add_setup(insns[i]):
             return None
         i += 1
+
+    # optional result dereference through the return register
+    result = None
+    if i + 1 < len(insns) and insns[i][0] == "lw":
+        rparts = [x.strip() for x in insns[i][1].split(",")]
+        if len(rparts) == 2 and rparts[0] == "$v0":
+            mem = mem_operand(rparts[1])
+            if mem and mem[1] == "$v0":
+                result = mem[0] // 4
+                i += 1
 
     # ld $ra, <same offset>($sp)
     if i >= len(insns):
@@ -230,14 +275,34 @@ def wrapper_candidate(insns: list[tuple[str, str]]) -> str | None:
         return None
 
     if not written:
-        return f"extern void {target}(void);\nvoid f(void) {{ {target}(); }}"
+        call = f"{target}()"
+        if result is None:
+            return f"extern void {target}(void);\nvoid f(void) {{ {call}; }}"
+        return (
+            f"extern int {target}(void);\n"
+            f"int f(void) {{ return ((int *)(long){call})[{result}]; }}"
+        )
 
     highest = max(set(written) | sources)
     params = sorted(sources | {r for r in range(highest + 1) if r not in written})
     sig = ", ".join(f"int p{r}" for r in params) if params else "void"
     decl = ", ".join(["int"] * (highest + 1))
     call = ", ".join(written[r][0] if r in written else f"p{r}" for r in range(highest + 1))
-    return f"extern void {target}({decl});\nvoid f({sig}) {{ {target}({call}); }}"
+    extra_syms = sorted(
+        {
+            m.group(1)
+            for expr, _ in written.values()
+            for m in [re.search(r"&(\w+)$", expr)]
+            if m
+        }
+    )
+    extra = "".join(f"extern int {sym};\n" for sym in extra_syms)
+    if result is None:
+        return f"{extra}extern void {target}({decl});\nvoid f({sig}) {{ {target}({call}); }}"
+    return (
+        f"{extra}extern int {target}({decl});\n"
+        f"int f({sig}) {{ return ((int *)(long){target}({call}))[{result}]; }}"
+    )
 
 
 def candidate(insns: list[tuple[str, str]], name: str) -> str | None:
