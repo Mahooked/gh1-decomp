@@ -1,4 +1,5 @@
 # Functions compiled with SCE ee-gcc 2.9-991111 (sd-based saves)
+func_00100B80
 func_00100E40
 func_00100ED0
 func_00100F58
@@ -14,3 +15,7 @@ func_00101E18
 func_00101E88
 func_00102578
 func_00102610
+func_00102700
+func_002711C0
+func_002762D8
+func_00276340

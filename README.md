@@ -15,11 +15,11 @@ Engine toolchain into a byte-identical copy of the retail executable.
 - [x] **Baseline build**: the full split reassembles and links to the exact retail image (`sha1 0f9473...`)
 - [x] Original compiler identified: SN Systems `ee-gcc 2.95.3` (`2.95.3-136`)
 - [x] First byte-matching functions (`-O2 -G0`), tracked in `matched.txt`
-- [x] 1758 functions matched (accessors, wrappers, constructors, constant returns)
+- [x] 1843 functions matched (accessors, wrappers, constructors, constant returns)
 - [ ] Symbol map cleaned up and named
 - [ ] Full binary match
 
-1758 of the 8,720 recovered functions now have a byte-matching C implementation in
+1843 of the 8,720 recovered functions now have a byte-matching C implementation in
 `src/`; the rest of `asm/` is the generated split of the retail binary. Every
 matched function is compiled with the original SN Systems `ee-gcc 2.95.3` and
 linked in place of its assembly, and the full build still hashes to the retail
