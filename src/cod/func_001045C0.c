@@ -1,0 +1,46 @@
+extern int func_0014C270();
+extern int func_00153B10();
+extern int func_00104760();
+extern int func_001128E8();
+extern int func_00131CF8();
+extern int func_0010C700();
+extern int func_0015AE60();
+extern int func_0013FD40();
+extern int func_00106BA0();
+extern int func_0010D8B8();
+extern int func_001443C8();
+extern int func_001475F0();
+extern int func_00152E38();
+extern int func_00153328();
+extern int func_0014E108();
+extern int func_00151520();
+extern int func_00149968();
+extern int func_00141828();
+extern int func_001426B8();
+extern int func_00143138();
+
+int func_001045C0(int p0, int p1, int p2, int p3) {
+    int loc_FFFFFFF0;
+    int v19;
+    func_0014C270(p0, p1, p2, p3);
+    func_00153B10();
+    func_00104760();
+    func_001128E8();
+    func_00131CF8();
+    func_0010C700();
+    func_0015AE60();
+    func_0013FD40();
+    func_00106BA0();
+    func_0010D8B8();
+    func_001443C8();
+    func_001475F0();
+    func_00152E38();
+    func_00153328();
+    func_0014E108();
+    func_00151520();
+    func_00149968();
+    func_00141828();
+    func_001426B8();
+    v19 = func_00143138();
+    return v19;
+}
