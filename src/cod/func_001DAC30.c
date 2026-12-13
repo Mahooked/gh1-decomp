@@ -1,0 +1,61 @@
+extern int func_00240128();
+extern int func_0024B5B8();
+extern int func_002C4DA0();
+extern int func_001DB750();
+extern int func_00240200();
+extern int func_00236BC0();
+extern char D_00325578[];
+extern char D_00325590[];
+extern char D_003255A0[];
+extern char D_003255A8[];
+extern char D_003255B8[];
+extern char D_003255C8[];
+extern char D_003255D8[];
+extern char D_003255E8[];
+
+void func_001DAC30(int p0, int p1, int p2, int p3) {
+    int v1;
+    int v2;
+    int v4;
+    int v5;
+    int v7;
+    int v8;
+    int v10;
+    int v11;
+    int v12;
+    int v13;
+    int v15;
+    int v16;
+    int ph_a1;
+    int s0;
+    int s1;
+    int s2;
+    s0 = p1;
+    s1 = p0;
+    if ((*((int *)(char *)((s0 + 0x0))) <= 0x0)) goto L_4B;
+    func_00240128(s0, ((int)&D_00325578), p2, p3);
+    v1 = func_00240128(s0, ((int)&D_00325590));
+    v2 = func_0024B5B8(v1, (s1 + 0x20));
+    s2 = ((int)&D_003255A0);
+    func_00240128(v2, s2);
+    v4 = func_00240128(s0, ((int)&D_003255A8));
+    v5 = func_0024B5B8(v4, (s1 + 0x60));
+    func_00240128(v5, s2);
+    v7 = func_00240128(s0, ((int)&D_003255B8));
+    v8 = func_002C4DA0(v7, (s1 + 0x4));
+    func_00240128(v8, s2);
+    v10 = func_00240128(s0, ((int)&D_003255C8));
+    v11 = func_001DB750(v10, *((int *)(char *)((s1 + 0xA4))));
+    v12 = func_00240128(v11, ((int)&D_003255D8));
+    v13 = func_00240200(v12, *((int *)(char *)((s1 + 0xA8))));
+    func_00240128(v13, s2);
+    v15 = func_00240128(s0, ((int)&D_003255E8));
+    ph_a1 = 0x0;
+    if ((*((int *)(char *)((s1 + 0x10))) == 0x0)) goto L_46;
+    ph_a1 = *((int *)(char *)((*((int *)(char *)((s1 + 0x10))) + 0x0)));
+L_46:
+    v16 = func_00236BC0(v15, ph_a1);
+    func_00240128(v16, s2);
+L_4B:
+    return;
+}
