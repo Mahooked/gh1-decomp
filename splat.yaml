@@ -201,7 +201,7 @@ segments:
       - [0x002790, c, cod/func_00102790]
       - [0x0027B4, asm, cod/pad_0027B4]
       - [0x0027B8, c, cod/func_001027B8]
-      - [0x0027E0, asm, cod/func_001027E0]
+      - [0x0027E0, c, cod/func_001027E0]
       - [0x002808, asm, cod/func_00102808]
       - [0x002870, c, cod/func_00102870]
       - [0x002898, asm, cod/func_00102898]
