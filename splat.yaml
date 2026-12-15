@@ -6723,7 +6723,7 @@ segments:
       - [0x175EC8, asm, cod/func_00275EC8]
       - [0x175F98, asm, cod/func_00275F98]
       - [0x176090, c, cod/func_00276090]
-      - [0x176100, asm, cod/func_00276100]
+      - [0x176100, c, cod/func_00276100]
       - [0x176140, asm, cod/func_00276140]
       - [0x1761A0, asm, cod/func_002761A0]
       - [0x1761C0, asm, cod/func_002761C0]
