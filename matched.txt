@@ -1,5 +1,6 @@
 # Functions with a byte-matching C implementation in src/
 # name size
+func_001001D0 0x8
 func_00100AA8 0x30
 func_00100AD8 0x40
 func_00100B40 0x20
@@ -1586,6 +1587,7 @@ func_002711C0 0x44
 func_00271A50 0xC
 func_00274128 0x4C
 func_002742A8 0x34
+func_002746B8 0x8
 func_00275098 0x78
 func_00275428 0x1C
 func_00276090 0x70
@@ -1606,6 +1608,7 @@ func_002797C0 0x3C
 func_0027A428 0x34
 func_0027BA80 0x1C
 func_0027C438 0x68
+func_0027C580 0x8
 func_0027C9C8 0x24
 func_0027CA70 0x24
 func_0027CBE0 0x40
@@ -1660,6 +1663,7 @@ func_002890E0 0xC
 func_0028A8D0 0x8
 func_00293090 0xC
 func_00293B68 0x34
+func_00295AD0 0x8
 func_00297D28 0x50
 func_00297D78 0x50
 func_00297DC8 0x40
