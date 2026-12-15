@@ -324,7 +324,8 @@ SECTIONS
         build/src/cod/func_0010B498.o(.text*);
         build/asm/cod/pad_00B4F4.o(.text*);
         build/src/cod/func_0010B4F8.o(.text*);
-        build/asm/cod/func_0010B550.o(.text*);
+        build/src/cod/func_0010B550.o(.text*);
+        build/asm/cod/pad_00B5DC.o(.text*);
         build/asm/cod/func_0010B5E0.o(.text*);
         build/src/cod/func_0010B680.o(.text*);
         build/asm/cod/func_0010B6F8.o(.text*);
@@ -377,7 +378,8 @@ SECTIONS
         build/asm/cod/func_0010D558.o(.text*);
         build/asm/cod/func_0010D608.o(.text*);
         build/asm/cod/func_0010D7B8.o(.text*);
-        build/asm/cod/func_0010D848.o(.text*);
+        build/src/cod/func_0010D848.o(.text*);
+        build/asm/cod/pad_00D8B4.o(.text*);
         build/asm/cod/func_0010D8B8.o(.text*);
         build/asm/cod/func_0010D8F0.o(.text*);
         build/asm/cod/func_0010D998.o(.text*);
@@ -472,7 +474,7 @@ SECTIONS
         build/src/cod/func_00111EB8.o(.text*);
         build/src/cod/func_00111ED8.o(.text*);
         build/asm/cod/func_00111EF8.o(.text*);
-        build/asm/cod/func_001120C8.o(.text*);
+        build/src/cod/func_001120C8.o(.text*);
         build/asm/cod/func_00112130.o(.text*);
         build/asm/cod/func_00112198.o(.text*);
         build/asm/cod/func_00112280.o(.text*);
@@ -678,8 +680,10 @@ SECTIONS
         build/asm/cod/func_0011BB58.o(.text*);
         build/src/cod/func_0011BBB8.o(.text*);
         build/asm/cod/func_0011BBD8.o(.text*);
-        build/asm/cod/func_0011BDD0.o(.text*);
-        build/asm/cod/func_0011BE48.o(.text*);
+        build/src/cod/func_0011BDD0.o(.text*);
+        build/asm/cod/pad_01BE44.o(.text*);
+        build/src/cod/func_0011BE48.o(.text*);
+        build/asm/cod/pad_01BEBC.o(.text*);
         build/src/cod/func_0011BEC0.o(.text*);
         build/src/cod/func_0011BED8.o(.text*);
         build/asm/cod/pad_01BEFC.o(.text*);
@@ -1690,7 +1694,7 @@ SECTIONS
         build/asm/cod/func_00151148.o(.text*);
         build/asm/cod/func_00151298.o(.text*);
         build/asm/cod/func_00151420.o(.text*);
-        build/asm/cod/func_001514B0.o(.text*);
+        build/src/cod/func_001514B0.o(.text*);
         build/src/cod/func_00151520.o(.text*);
         build/asm/cod/pad_051554.o(.text*);
         build/src/cod/func_00151558.o(.text*);
@@ -7824,7 +7828,7 @@ SECTIONS
         build/src/cod/func_002A35A8.o(.text*);
         build/asm/cod/pad_1A35C4.o(.text*);
         build/src/cod/func_002A35C8.o(.text*);
-        build/asm/cod/func_002A3618.o(.text*);
+        build/src/cod/func_002A3618.o(.text*);
         build/src/cod/func_002A3680.o(.text*);
         build/asm/cod/pad_1A36D4.o(.text*);
         build/asm/cod/func_002A36D8.o(.text*);
@@ -9970,7 +9974,8 @@ SECTIONS
         build/src/cod/func_0010B498.o(.data*);
         build/asm/cod/pad_00B4F4.o(.data*);
         build/src/cod/func_0010B4F8.o(.data*);
-        build/asm/cod/func_0010B550.o(.data*);
+        build/src/cod/func_0010B550.o(.data*);
+        build/asm/cod/pad_00B5DC.o(.data*);
         build/asm/cod/func_0010B5E0.o(.data*);
         build/src/cod/func_0010B680.o(.data*);
         build/asm/cod/func_0010B6F8.o(.data*);
@@ -10023,7 +10028,8 @@ SECTIONS
         build/asm/cod/func_0010D558.o(.data*);
         build/asm/cod/func_0010D608.o(.data*);
         build/asm/cod/func_0010D7B8.o(.data*);
-        build/asm/cod/func_0010D848.o(.data*);
+        build/src/cod/func_0010D848.o(.data*);
+        build/asm/cod/pad_00D8B4.o(.data*);
         build/asm/cod/func_0010D8B8.o(.data*);
         build/asm/cod/func_0010D8F0.o(.data*);
         build/asm/cod/func_0010D998.o(.data*);
@@ -10118,7 +10124,7 @@ SECTIONS
         build/src/cod/func_00111EB8.o(.data*);
         build/src/cod/func_00111ED8.o(.data*);
         build/asm/cod/func_00111EF8.o(.data*);
-        build/asm/cod/func_001120C8.o(.data*);
+        build/src/cod/func_001120C8.o(.data*);
         build/asm/cod/func_00112130.o(.data*);
         build/asm/cod/func_00112198.o(.data*);
         build/asm/cod/func_00112280.o(.data*);
@@ -10324,8 +10330,10 @@ SECTIONS
         build/asm/cod/func_0011BB58.o(.data*);
         build/src/cod/func_0011BBB8.o(.data*);
         build/asm/cod/func_0011BBD8.o(.data*);
-        build/asm/cod/func_0011BDD0.o(.data*);
-        build/asm/cod/func_0011BE48.o(.data*);
+        build/src/cod/func_0011BDD0.o(.data*);
+        build/asm/cod/pad_01BE44.o(.data*);
+        build/src/cod/func_0011BE48.o(.data*);
+        build/asm/cod/pad_01BEBC.o(.data*);
         build/src/cod/func_0011BEC0.o(.data*);
         build/src/cod/func_0011BED8.o(.data*);
         build/asm/cod/pad_01BEFC.o(.data*);
@@ -11336,7 +11344,7 @@ SECTIONS
         build/asm/cod/func_00151148.o(.data*);
         build/asm/cod/func_00151298.o(.data*);
         build/asm/cod/func_00151420.o(.data*);
-        build/asm/cod/func_001514B0.o(.data*);
+        build/src/cod/func_001514B0.o(.data*);
         build/src/cod/func_00151520.o(.data*);
         build/asm/cod/pad_051554.o(.data*);
         build/src/cod/func_00151558.o(.data*);
@@ -17470,7 +17478,7 @@ SECTIONS
         build/src/cod/func_002A35A8.o(.data*);
         build/asm/cod/pad_1A35C4.o(.data*);
         build/src/cod/func_002A35C8.o(.data*);
-        build/asm/cod/func_002A3618.o(.data*);
+        build/src/cod/func_002A3618.o(.data*);
         build/src/cod/func_002A3680.o(.data*);
         build/asm/cod/pad_1A36D4.o(.data*);
         build/asm/cod/func_002A36D8.o(.data*);
@@ -19617,7 +19625,8 @@ SECTIONS
         build/src/cod/func_0010B498.o(.rodata*);
         build/asm/cod/pad_00B4F4.o(.rodata*);
         build/src/cod/func_0010B4F8.o(.rodata*);
-        build/asm/cod/func_0010B550.o(.rodata*);
+        build/src/cod/func_0010B550.o(.rodata*);
+        build/asm/cod/pad_00B5DC.o(.rodata*);
         build/asm/cod/func_0010B5E0.o(.rodata*);
         build/src/cod/func_0010B680.o(.rodata*);
         build/asm/cod/func_0010B6F8.o(.rodata*);
@@ -19670,7 +19679,8 @@ SECTIONS
         build/asm/cod/func_0010D558.o(.rodata*);
         build/asm/cod/func_0010D608.o(.rodata*);
         build/asm/cod/func_0010D7B8.o(.rodata*);
-        build/asm/cod/func_0010D848.o(.rodata*);
+        build/src/cod/func_0010D848.o(.rodata*);
+        build/asm/cod/pad_00D8B4.o(.rodata*);
         build/asm/cod/func_0010D8B8.o(.rodata*);
         build/asm/cod/func_0010D8F0.o(.rodata*);
         build/asm/cod/func_0010D998.o(.rodata*);
@@ -19765,7 +19775,7 @@ SECTIONS
         build/src/cod/func_00111EB8.o(.rodata*);
         build/src/cod/func_00111ED8.o(.rodata*);
         build/asm/cod/func_00111EF8.o(.rodata*);
-        build/asm/cod/func_001120C8.o(.rodata*);
+        build/src/cod/func_001120C8.o(.rodata*);
         build/asm/cod/func_00112130.o(.rodata*);
         build/asm/cod/func_00112198.o(.rodata*);
         build/asm/cod/func_00112280.o(.rodata*);
@@ -19971,8 +19981,10 @@ SECTIONS
         build/asm/cod/func_0011BB58.o(.rodata*);
         build/src/cod/func_0011BBB8.o(.rodata*);
         build/asm/cod/func_0011BBD8.o(.rodata*);
-        build/asm/cod/func_0011BDD0.o(.rodata*);
-        build/asm/cod/func_0011BE48.o(.rodata*);
+        build/src/cod/func_0011BDD0.o(.rodata*);
+        build/asm/cod/pad_01BE44.o(.rodata*);
+        build/src/cod/func_0011BE48.o(.rodata*);
+        build/asm/cod/pad_01BEBC.o(.rodata*);
         build/src/cod/func_0011BEC0.o(.rodata*);
         build/src/cod/func_0011BED8.o(.rodata*);
         build/asm/cod/pad_01BEFC.o(.rodata*);
@@ -20983,7 +20995,7 @@ SECTIONS
         build/asm/cod/func_00151148.o(.rodata*);
         build/asm/cod/func_00151298.o(.rodata*);
         build/asm/cod/func_00151420.o(.rodata*);
-        build/asm/cod/func_001514B0.o(.rodata*);
+        build/src/cod/func_001514B0.o(.rodata*);
         build/src/cod/func_00151520.o(.rodata*);
         build/asm/cod/pad_051554.o(.rodata*);
         build/src/cod/func_00151558.o(.rodata*);
@@ -27117,7 +27129,7 @@ SECTIONS
         build/src/cod/func_002A35A8.o(.rodata*);
         build/asm/cod/pad_1A35C4.o(.rodata*);
         build/src/cod/func_002A35C8.o(.rodata*);
-        build/asm/cod/func_002A3618.o(.rodata*);
+        build/src/cod/func_002A3618.o(.rodata*);
         build/src/cod/func_002A3680.o(.rodata*);
         build/asm/cod/pad_1A36D4.o(.rodata*);
         build/asm/cod/func_002A36D8.o(.rodata*);
@@ -29264,7 +29276,8 @@ SECTIONS
         build/src/cod/func_0010B498.o(.gcc_except_table*);
         build/asm/cod/pad_00B4F4.o(.gcc_except_table*);
         build/src/cod/func_0010B4F8.o(.gcc_except_table*);
-        build/asm/cod/func_0010B550.o(.gcc_except_table*);
+        build/src/cod/func_0010B550.o(.gcc_except_table*);
+        build/asm/cod/pad_00B5DC.o(.gcc_except_table*);
         build/asm/cod/func_0010B5E0.o(.gcc_except_table*);
         build/src/cod/func_0010B680.o(.gcc_except_table*);
         build/asm/cod/func_0010B6F8.o(.gcc_except_table*);
@@ -29317,7 +29330,8 @@ SECTIONS
         build/asm/cod/func_0010D558.o(.gcc_except_table*);
         build/asm/cod/func_0010D608.o(.gcc_except_table*);
         build/asm/cod/func_0010D7B8.o(.gcc_except_table*);
-        build/asm/cod/func_0010D848.o(.gcc_except_table*);
+        build/src/cod/func_0010D848.o(.gcc_except_table*);
+        build/asm/cod/pad_00D8B4.o(.gcc_except_table*);
         build/asm/cod/func_0010D8B8.o(.gcc_except_table*);
         build/asm/cod/func_0010D8F0.o(.gcc_except_table*);
         build/asm/cod/func_0010D998.o(.gcc_except_table*);
@@ -29412,7 +29426,7 @@ SECTIONS
         build/src/cod/func_00111EB8.o(.gcc_except_table*);
         build/src/cod/func_00111ED8.o(.gcc_except_table*);
         build/asm/cod/func_00111EF8.o(.gcc_except_table*);
-        build/asm/cod/func_001120C8.o(.gcc_except_table*);
+        build/src/cod/func_001120C8.o(.gcc_except_table*);
         build/asm/cod/func_00112130.o(.gcc_except_table*);
         build/asm/cod/func_00112198.o(.gcc_except_table*);
         build/asm/cod/func_00112280.o(.gcc_except_table*);
@@ -29618,8 +29632,10 @@ SECTIONS
         build/asm/cod/func_0011BB58.o(.gcc_except_table*);
         build/src/cod/func_0011BBB8.o(.gcc_except_table*);
         build/asm/cod/func_0011BBD8.o(.gcc_except_table*);
-        build/asm/cod/func_0011BDD0.o(.gcc_except_table*);
-        build/asm/cod/func_0011BE48.o(.gcc_except_table*);
+        build/src/cod/func_0011BDD0.o(.gcc_except_table*);
+        build/asm/cod/pad_01BE44.o(.gcc_except_table*);
+        build/src/cod/func_0011BE48.o(.gcc_except_table*);
+        build/asm/cod/pad_01BEBC.o(.gcc_except_table*);
         build/src/cod/func_0011BEC0.o(.gcc_except_table*);
         build/src/cod/func_0011BED8.o(.gcc_except_table*);
         build/asm/cod/pad_01BEFC.o(.gcc_except_table*);
@@ -30630,7 +30646,7 @@ SECTIONS
         build/asm/cod/func_00151148.o(.gcc_except_table*);
         build/asm/cod/func_00151298.o(.gcc_except_table*);
         build/asm/cod/func_00151420.o(.gcc_except_table*);
-        build/asm/cod/func_001514B0.o(.gcc_except_table*);
+        build/src/cod/func_001514B0.o(.gcc_except_table*);
         build/src/cod/func_00151520.o(.gcc_except_table*);
         build/asm/cod/pad_051554.o(.gcc_except_table*);
         build/src/cod/func_00151558.o(.gcc_except_table*);
@@ -36764,7 +36780,7 @@ SECTIONS
         build/src/cod/func_002A35A8.o(.gcc_except_table*);
         build/asm/cod/pad_1A35C4.o(.gcc_except_table*);
         build/src/cod/func_002A35C8.o(.gcc_except_table*);
-        build/asm/cod/func_002A3618.o(.gcc_except_table*);
+        build/src/cod/func_002A3618.o(.gcc_except_table*);
         build/src/cod/func_002A3680.o(.gcc_except_table*);
         build/asm/cod/pad_1A36D4.o(.gcc_except_table*);
         build/asm/cod/func_002A36D8.o(.gcc_except_table*);
@@ -38916,7 +38932,8 @@ SECTIONS
         build/src/cod/func_0010B498.o(.sbss COMMON .scommon);
         build/asm/cod/pad_00B4F4.o(.sbss COMMON .scommon);
         build/src/cod/func_0010B4F8.o(.sbss COMMON .scommon);
-        build/asm/cod/func_0010B550.o(.sbss COMMON .scommon);
+        build/src/cod/func_0010B550.o(.sbss COMMON .scommon);
+        build/asm/cod/pad_00B5DC.o(.sbss COMMON .scommon);
         build/asm/cod/func_0010B5E0.o(.sbss COMMON .scommon);
         build/src/cod/func_0010B680.o(.sbss COMMON .scommon);
         build/asm/cod/func_0010B6F8.o(.sbss COMMON .scommon);
@@ -38969,7 +38986,8 @@ SECTIONS
         build/asm/cod/func_0010D558.o(.sbss COMMON .scommon);
         build/asm/cod/func_0010D608.o(.sbss COMMON .scommon);
         build/asm/cod/func_0010D7B8.o(.sbss COMMON .scommon);
-        build/asm/cod/func_0010D848.o(.sbss COMMON .scommon);
+        build/src/cod/func_0010D848.o(.sbss COMMON .scommon);
+        build/asm/cod/pad_00D8B4.o(.sbss COMMON .scommon);
         build/asm/cod/func_0010D8B8.o(.sbss COMMON .scommon);
         build/asm/cod/func_0010D8F0.o(.sbss COMMON .scommon);
         build/asm/cod/func_0010D998.o(.sbss COMMON .scommon);
@@ -39064,7 +39082,7 @@ SECTIONS
         build/src/cod/func_00111EB8.o(.sbss COMMON .scommon);
         build/src/cod/func_00111ED8.o(.sbss COMMON .scommon);
         build/asm/cod/func_00111EF8.o(.sbss COMMON .scommon);
-        build/asm/cod/func_001120C8.o(.sbss COMMON .scommon);
+        build/src/cod/func_001120C8.o(.sbss COMMON .scommon);
         build/asm/cod/func_00112130.o(.sbss COMMON .scommon);
         build/asm/cod/func_00112198.o(.sbss COMMON .scommon);
         build/asm/cod/func_00112280.o(.sbss COMMON .scommon);
@@ -39270,8 +39288,10 @@ SECTIONS
         build/asm/cod/func_0011BB58.o(.sbss COMMON .scommon);
         build/src/cod/func_0011BBB8.o(.sbss COMMON .scommon);
         build/asm/cod/func_0011BBD8.o(.sbss COMMON .scommon);
-        build/asm/cod/func_0011BDD0.o(.sbss COMMON .scommon);
-        build/asm/cod/func_0011BE48.o(.sbss COMMON .scommon);
+        build/src/cod/func_0011BDD0.o(.sbss COMMON .scommon);
+        build/asm/cod/pad_01BE44.o(.sbss COMMON .scommon);
+        build/src/cod/func_0011BE48.o(.sbss COMMON .scommon);
+        build/asm/cod/pad_01BEBC.o(.sbss COMMON .scommon);
         build/src/cod/func_0011BEC0.o(.sbss COMMON .scommon);
         build/src/cod/func_0011BED8.o(.sbss COMMON .scommon);
         build/asm/cod/pad_01BEFC.o(.sbss COMMON .scommon);
@@ -40282,7 +40302,7 @@ SECTIONS
         build/asm/cod/func_00151148.o(.sbss COMMON .scommon);
         build/asm/cod/func_00151298.o(.sbss COMMON .scommon);
         build/asm/cod/func_00151420.o(.sbss COMMON .scommon);
-        build/asm/cod/func_001514B0.o(.sbss COMMON .scommon);
+        build/src/cod/func_001514B0.o(.sbss COMMON .scommon);
         build/src/cod/func_00151520.o(.sbss COMMON .scommon);
         build/asm/cod/pad_051554.o(.sbss COMMON .scommon);
         build/src/cod/func_00151558.o(.sbss COMMON .scommon);
@@ -46416,7 +46436,7 @@ SECTIONS
         build/src/cod/func_002A35A8.o(.sbss COMMON .scommon);
         build/asm/cod/pad_1A35C4.o(.sbss COMMON .scommon);
         build/src/cod/func_002A35C8.o(.sbss COMMON .scommon);
-        build/asm/cod/func_002A3618.o(.sbss COMMON .scommon);
+        build/src/cod/func_002A3618.o(.sbss COMMON .scommon);
         build/src/cod/func_002A3680.o(.sbss COMMON .scommon);
         build/asm/cod/pad_1A36D4.o(.sbss COMMON .scommon);
         build/asm/cod/func_002A36D8.o(.sbss COMMON .scommon);
@@ -48563,7 +48583,8 @@ SECTIONS
         build/src/cod/func_0010B498.o(.bss COMMON .scommon);
         build/asm/cod/pad_00B4F4.o(.bss COMMON .scommon);
         build/src/cod/func_0010B4F8.o(.bss COMMON .scommon);
-        build/asm/cod/func_0010B550.o(.bss COMMON .scommon);
+        build/src/cod/func_0010B550.o(.bss COMMON .scommon);
+        build/asm/cod/pad_00B5DC.o(.bss COMMON .scommon);
         build/asm/cod/func_0010B5E0.o(.bss COMMON .scommon);
         build/src/cod/func_0010B680.o(.bss COMMON .scommon);
         build/asm/cod/func_0010B6F8.o(.bss COMMON .scommon);
@@ -48616,7 +48637,8 @@ SECTIONS
         build/asm/cod/func_0010D558.o(.bss COMMON .scommon);
         build/asm/cod/func_0010D608.o(.bss COMMON .scommon);
         build/asm/cod/func_0010D7B8.o(.bss COMMON .scommon);
-        build/asm/cod/func_0010D848.o(.bss COMMON .scommon);
+        build/src/cod/func_0010D848.o(.bss COMMON .scommon);
+        build/asm/cod/pad_00D8B4.o(.bss COMMON .scommon);
         build/asm/cod/func_0010D8B8.o(.bss COMMON .scommon);
         build/asm/cod/func_0010D8F0.o(.bss COMMON .scommon);
         build/asm/cod/func_0010D998.o(.bss COMMON .scommon);
@@ -48711,7 +48733,7 @@ SECTIONS
         build/src/cod/func_00111EB8.o(.bss COMMON .scommon);
         build/src/cod/func_00111ED8.o(.bss COMMON .scommon);
         build/asm/cod/func_00111EF8.o(.bss COMMON .scommon);
-        build/asm/cod/func_001120C8.o(.bss COMMON .scommon);
+        build/src/cod/func_001120C8.o(.bss COMMON .scommon);
         build/asm/cod/func_00112130.o(.bss COMMON .scommon);
         build/asm/cod/func_00112198.o(.bss COMMON .scommon);
         build/asm/cod/func_00112280.o(.bss COMMON .scommon);
@@ -48917,8 +48939,10 @@ SECTIONS
         build/asm/cod/func_0011BB58.o(.bss COMMON .scommon);
         build/src/cod/func_0011BBB8.o(.bss COMMON .scommon);
         build/asm/cod/func_0011BBD8.o(.bss COMMON .scommon);
-        build/asm/cod/func_0011BDD0.o(.bss COMMON .scommon);
-        build/asm/cod/func_0011BE48.o(.bss COMMON .scommon);
+        build/src/cod/func_0011BDD0.o(.bss COMMON .scommon);
+        build/asm/cod/pad_01BE44.o(.bss COMMON .scommon);
+        build/src/cod/func_0011BE48.o(.bss COMMON .scommon);
+        build/asm/cod/pad_01BEBC.o(.bss COMMON .scommon);
         build/src/cod/func_0011BEC0.o(.bss COMMON .scommon);
         build/src/cod/func_0011BED8.o(.bss COMMON .scommon);
         build/asm/cod/pad_01BEFC.o(.bss COMMON .scommon);
@@ -49929,7 +49953,7 @@ SECTIONS
         build/asm/cod/func_00151148.o(.bss COMMON .scommon);
         build/asm/cod/func_00151298.o(.bss COMMON .scommon);
         build/asm/cod/func_00151420.o(.bss COMMON .scommon);
-        build/asm/cod/func_001514B0.o(.bss COMMON .scommon);
+        build/src/cod/func_001514B0.o(.bss COMMON .scommon);
         build/src/cod/func_00151520.o(.bss COMMON .scommon);
         build/asm/cod/pad_051554.o(.bss COMMON .scommon);
         build/src/cod/func_00151558.o(.bss COMMON .scommon);
@@ -56063,7 +56087,7 @@ SECTIONS
         build/src/cod/func_002A35A8.o(.bss COMMON .scommon);
         build/asm/cod/pad_1A35C4.o(.bss COMMON .scommon);
         build/src/cod/func_002A35C8.o(.bss COMMON .scommon);
-        build/asm/cod/func_002A3618.o(.bss COMMON .scommon);
+        build/src/cod/func_002A3618.o(.bss COMMON .scommon);
         build/src/cod/func_002A3680.o(.bss COMMON .scommon);
         build/asm/cod/pad_1A36D4.o(.bss COMMON .scommon);
         build/asm/cod/func_002A36D8.o(.bss COMMON .scommon);
