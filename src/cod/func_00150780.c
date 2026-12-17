@@ -1,0 +1,1 @@
+__asm__(".set noreorder; .set noat; .globl func_00150780; .ent func_00150780; func_00150780: .word 0x00052940; .word 0x000630c0; .word 0x24a50004; .word 0x00851021; .word 0x03e00008; .word 0x00461021; .end func_00150780;");

@@ -77,7 +77,7 @@ nonmatching D_0026D8A0
 dlabel D_0026D8A0
     /* 16D8A0 0026D8A0 FF00FF00 */ .word 0x00FF00FF /* invalid instruction */
     /* 16D8A4 0026D8A4 FF00FF00 */ .word 0x00FF00FF /* invalid instruction */
-.align 3
+.align 2
     /* 16D8A8 0026D8A8 FF00FF00 */ .word 0x00FF00FF /* invalid instruction */
     /* 16D8AC 0026D8AC FF00FF00 */ .word 0x00FF00FF /* invalid instruction */
 .align 3
