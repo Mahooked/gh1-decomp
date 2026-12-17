@@ -11,9 +11,9 @@
 nonmatching func_0023B890, 0xC0
 
 glabel func_0023B890
-    /* 13B890 0023B890 1000023C */  lui        $v0, %hi(func_00100000 + 0x4)
+    /* 13B890 0023B890 1000023C */  lui        $v0, %hi(func_00100004)
     /* 13B894 0023B894 D0FFBD27 */  addiu      $sp, $sp, -0x30
-    /* 13B898 0023B898 0400438C */  lw         $v1, %lo(func_00100000 + 0x4)($v0)
+    /* 13B898 0023B898 0400438C */  lw         $v1, %lo(func_00100004)($v0)
     /* 13B89C 0023B89C 2000B07F */  sq         $s0, 0x20($sp)
     /* 13B8A0 0023B8A0 27006010 */  beqz       $v1, .L0023B940
     /* 13B8A4 0023B8A4 1000BFFF */   sd        $ra, 0x10($sp)
