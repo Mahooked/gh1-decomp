@@ -70,7 +70,7 @@ dlabel func_0026D858
 .align 2
     /* 16D898 0026D898 00000000 */ .word 0x00000000
     /* 16D89C 0026D89C 00000000 */ .word 0x00000000
-.align 3
+.align 2
 
 nonmatching D_0026D8A0
 
