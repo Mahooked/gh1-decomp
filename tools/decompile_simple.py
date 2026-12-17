@@ -1,0 +1,391 @@
+#!/usr/bin/env python3
+"""Attempt to decompile simple asm-stub functions into byte-matching C.
+
+Handles leaf functions (no branches/calls) with a small body of loads, stores,
+global-address arithmetic, simple arithmetic, and pointer/int returns.
+Generates candidate C, compiles with the original toolchain and checks byte
+equality against the retail image.
+"""
+from __future__ import annotations
+
+import argparse
+import itertools
+import re
+from pathlib import Path
+
+from ee_gcc import DEFAULT_FLAGS, compile_c
+from compare import compare, load_symbol_values
+
+ROOT = Path(__file__).resolve().parent.parent
+ROM = ROOT / "build" / "SLUS_212.24.rom"
+ASM_DIR = ROOT / "asm" / "cod"
+SRC_DIR = ROOT / "src" / "cod"
+OUT_DIR = ROOT / "build" / "decomp_try"
+
+BRANCH_MNEMS = {
+    'b','beq','bne','bltz','bgtz','blez','bgez','bltzal','bgezal',
+    'beql','bnel','blezl','bgtzl','bltzl','bgezl','beqz','bnez',
+    'bc1t','bc1f','bc1tl','bc1fl','j','jal','jalr','syscall','cvt.s.w',
+    'mtc1','mfc1','add.s','sub.s','mul.s','div.s','mov.s','c.lt.s','c.eq.s',
+}
+
+INST_RE = re.compile(r'/\*\s+([0-9A-F]+)\s+([0-9A-F]+)\s+([0-9A-F]+)\s*\*/\s+(\S+)\s*(.*)')
+MEM_RE = re.compile(r'(\$\w+),\s*(0x[0-9A-Fa-f]+|-?\d+)\(\$(\w+)\)')
+
+ARG_REGS = ['a0','a1','a2','a3']
+
+
+def parse_insts(name):
+    t = (ASM_DIR / f"{name}.s").read_text(errors='replace')
+    return [(m.group(4).strip(), m.group(5).strip())
+            for line in t.splitlines() if (m := INST_RE.search(line))]
+
+
+def addr_of(name):
+    for line in (ROOT / "symbol_addrs.txt").read_text().splitlines():
+        m = re.match(r'^(\S+)\s*=\s*(0x[0-9A-Fa-f]+)', line.strip())
+        if m and m.group(1) == name:
+            return int(m.group(2), 16)
+    return None
+
+
+def size_of(name):
+    t = (ASM_DIR / f"{name}.s").read_text(errors='replace')
+    m = re.search(r'nonmatching\s+\S+,\s*(0x[0-9A-Fa-f]+)', t)
+    return int(m.group(1), 16) if m else None
+
+
+def reg(s):
+    return s.strip().lstrip('$')
+
+
+def strip_prologue(insts):
+    body = []
+    for m, o in insts:
+        if m in ('jr', 'nop'):
+            continue
+        if m == 'addiu' and re.match(r'\$sp,\s*\$sp,', o):
+            continue
+        if m == 'daddu' and re.search(r'\$sp.*\$zero|\$zero.*\$sp', o):
+            continue
+        if m in ('sq', 'lq', 'sd', 'ld') and '$sp' in o:
+            continue
+        body.append((m, o))
+    return body
+
+
+def val_expr(regname, arg_regs, globals_, loads):
+    """Convert a register value to a C expression, if possible."""
+    r = reg(regname)
+    if r == 'zero':
+        return ('const', '0')
+    if r in arg_regs:
+        return ('arg', arg_regs.index(r))
+    if r in loads:
+        return ('load', loads[r])
+    if r in globals_:
+        return ('global', globals_[r])
+    return ('reg', r)
+
+
+def analyze_body(body, arg_regs):
+    """Analyze body instructions into semantic groups.
+
+    Returns (stores, ret_expr, externs, other_insts) or None if unsupported.
+    """
+    # Step 1: find lui/addiu global address computations (may be interleaved)
+    globals_ = {}
+    lui_map = {}
+    for m, o in body:
+        lm = re.match(r'(\$\w+),\s*%hi\((\w+)\)', o)
+        if m == 'lui' and lm:
+            lui_map[reg(lm.group(1))] = lm.group(2)
+        elif m == 'addiu':
+            am = re.match(r'(\$\w+),\s*(\$\w+),\s*%lo\((\w+)\)', o)
+            if am and reg(am.group(2)) in lui_map and reg(am.group(2)) == reg(am.group(1)):
+                if lui_map[reg(am.group(2))] == am.group(3):
+                    globals_[reg(am.group(1))] = am.group(3)
+
+    # Step 2: process instructions in order, tracking loads and simple ops
+    loads = {}       # reg -> ('mem', base_reg, off, width, signed) or ('global', sym)
+    stores = []      # (base_reg, off, val_descriptor, width)
+    ret_expr = None
+    other = []
+    known_ops = set()
+
+    for m, o in body:
+        # Skip lui/addiu that computed globals
+        if m == 'lui':
+            lm = re.match(r'(\$\w+),\s*%hi\((\w+)\)', o)
+            if lm and reg(lm.group(1)) in globals_:
+                continue
+        if m == 'addiu':
+            am = re.match(r'(\$\w+),\s*(\$\w+),\s*%lo\((\w+)\)', o)
+            if am and reg(am.group(1)) in globals_:
+                continue
+
+        # Loads
+        if m in ('lw','lh','lhu','lb','lbu'):
+            mm = MEM_RE.match(o)
+            if mm:
+                dst, off, base = reg(mm.group(1)), int(mm.group(2),0), reg(mm.group(3))
+                width = {'lw':4,'lh':2,'lhu':2,'lb':1,'lbu':1}[m]
+                loads[dst] = ('mem', base, off, width, m in ('lh','lb'))
+                continue
+        if m == 'lwc1':
+            mm = MEM_RE.match(o)
+            if mm:
+                dst, off, base = reg(mm.group(1)), int(mm.group(2),0), reg(mm.group(3))
+                loads[dst] = ('mem', base, off, 4, False)
+                continue
+        # Load from global: lw $v0, %lo(SYM)($v1) where $v1 = &SYM
+        gl = re.match(r'(\$\w+),\s*%lo\((\w+)\)\(\$(\w+)\)', o)
+        if m == 'lw' and gl:
+            dst, sym, base = reg(gl.group(1)), gl.group(2), reg(gl.group(3))
+            if base in globals_ and globals_[base] == sym:
+                loads[dst] = ('global', sym)
+                continue
+
+        # Stores
+        if m in ('sw','sh','sb','swc1'):
+            mm = MEM_RE.match(o)
+            if mm:
+                val, off, base = reg(mm.group(1)), int(mm.group(2),0), reg(mm.group(3))
+                width = {'sw':4,'sh':2,'sb':1,'swc1':4}[m]
+                vd = val_expr(val, arg_regs, globals_, loads)
+                stores.append((base, off, vd, width))
+                continue
+
+        # Pointer return: daddu $v0, $aN, $zero
+        rm = re.match(r'\$v0,\s*\$(\w+),\s*\$zero', o)
+        if m == 'daddu' and rm:
+            ret_expr = ('ptr', val_expr(rm.group(1), arg_regs, globals_, loads))
+            continue
+
+        # xor $v0, $vA, $vB → track as computation
+        xm = re.match(r'(\$\w+),\s*(\$\w+),\s*(\$\w+)', o)
+        if m == 'xor' and xm:
+            dst, a, b = reg(xm.group(1)), reg(xm.group(2)), reg(xm.group(3))
+            loads[dst] = ('xor', val_expr(a, arg_regs, globals_, loads), val_expr(b, arg_regs, globals_, loads))
+            continue
+        # sltu $v0, $zero, $vX → boolean
+        sm = re.match(r'(\$\w+),\s*\$zero,\s*(\$\w+)', o)
+        if m == 'sltu' and sm:
+            dst, a = reg(sm.group(1)), reg(sm.group(2))
+            loads[dst] = ('neq', val_expr(a, arg_regs, globals_, loads))
+            continue
+        # addu $v0, $vA, $vB
+        if m == 'addu' and xm:
+            dst, a, b = reg(xm.group(1)), reg(xm.group(2)), reg(xm.group(3))
+            loads[dst] = ('add', val_expr(a, arg_regs, globals_, loads), val_expr(b, arg_regs, globals_, loads))
+            continue
+        # addiu $v0, $vA, imm
+        ai = re.match(r'(\$\w+),\s*(\$\w+),\s*(-?\d+|0x[0-9A-Fa-f]+)', o)
+        if m == 'addiu' and ai:
+            dst, a, imm = reg(ai.group(1)), reg(ai.group(2)), ai.group(3)
+            immv = int(imm, 0) if imm.startswith('0x') else int(imm)
+            loads[dst] = ('addimm', val_expr(a, arg_regs, globals_, loads), immv)
+            continue
+
+        other.append((m, o))
+
+    return stores, ret_expr, loads, other, globals_
+
+
+def c_expr(desc, arg_regs, pidx):
+    """Turn a value descriptor into a C expression string."""
+    kind = desc[0]
+    if kind == 'const':
+        return desc[1]
+    if kind == 'arg':
+        return f'p{desc[1]}'
+    if kind == 'global':
+        return f'(int)&{desc[1]}'
+    if kind == 'load':
+        return c_expr(desc[1], arg_regs, pidx)
+    if kind == 'mem':
+        _, base, off, width, signed = desc
+        if base not in arg_regs:
+            return None
+        bi = arg_regs.index(base)
+        if width == 4:
+            return f'p{bi}[{off//4}]'
+        if width == 2:
+            return f'(({"short" if signed else "unsigned short"}*)p{bi})[{off//2}]'
+        if width == 1:
+            return f'(({"char" if signed else "unsigned char"}*)p{bi})[{off}]'
+        return None
+    if kind == 'xor':
+        a = c_expr(desc[1], arg_regs, pidx)
+        b = c_expr(desc[2], arg_regs, pidx)
+        return f'({a} ^ {b})' if a and b else None
+    if kind == 'neq':
+        a = c_expr(desc[1], arg_regs, pidx)
+        return f'({a} != 0)' if a else None
+    if kind == 'add':
+        a = c_expr(desc[1], arg_regs, pidx)
+        b = c_expr(desc[2], arg_regs, pidx)
+        return f'({a} + {b})' if a and b else None
+    if kind == 'addimm':
+        a = c_expr(desc[1], arg_regs, pidx)
+        return f'({a} + {desc[2]})' if a else None
+    if kind == 'ptr':
+        return c_expr(desc[1], arg_regs, pidx)
+    return None
+
+
+def gen_candidates(name, insts):
+    mnems = [m for m, o in insts]
+    if any(m in BRANCH_MNEMS for m in mnems):
+        return
+    if 'jr' not in mnems:
+        return
+    body = strip_prologue(insts)
+    result = analyze_body(body, ARG_REGS)
+    if result is None:
+        return
+    stores, ret_expr, loads, other, globals_ = result
+    if other:
+        return
+    if not stores and not ret_expr:
+        return
+
+    # Determine all argument registers used as store bases or values
+    used = set()
+    for b, off, vd, w in stores:
+        if b in ARG_REGS:
+            used.add(ARG_REGS.index(b))
+        def collect(d):
+            if d[0] == 'arg':
+                used.add(d[1])
+            elif d[0] in ('xor','add'):
+                collect(d[1]); collect(d[2])
+            elif d[0] == 'neq':
+                collect(d[1])
+            elif d[0] == 'addimm':
+                collect(d[1])
+            elif d[0] == 'ptr':
+                collect(d[1])
+        collect(vd)
+    if ret_expr:
+        def collect2(d):
+            if d[0] == 'arg':
+                used.add(d[1])
+            elif d[0] in ('xor','add'):
+                collect2(d[1]); collect2(d[2])
+            elif d[0] == 'neq':
+                collect2(d[1])
+            elif d[0] == 'addimm':
+                collect2(d[1])
+            elif d[0] == 'ptr':
+                collect2(d[1])
+        collect2(ret_expr)
+    nargs = max(used) + 1 if used else 0
+
+    # Convert stores to (base_idx, offset, expr, width)
+    cstores = []
+    for b, off, vd, w in stores:
+        if b not in ARG_REGS:
+            return
+        bi = ARG_REGS.index(b)
+        expr = c_expr(vd, ARG_REGS, bi)
+        if expr is None:
+            return
+        cstores.append((bi, off, expr, w))
+
+    # All stores must share the same base for our simple generator
+    bases = set(s[0] for s in cstores)
+    if len(bases) > 1:
+        return
+    pidx = next(iter(bases)) if bases else 0
+
+    def store_stmt(st):
+        bi, off, expr, w = st
+        if w == 4:
+            return f'    p{bi}[{off//4}] = {expr};'
+        if w == 2:
+            return f'    ((short*)p{bi})[{off//2}] = (short){expr};'
+        if w == 1:
+            return f'    ((char*)p{bi})[{off}] = (char){expr};'
+        return None
+
+    # Return expression
+    ret_c = None
+    rettype = 'void'
+    if ret_expr:
+        ret_c = c_expr(ret_expr, ARG_REGS, pidx)
+        if ret_c is None:
+            return
+        # If ret is a pointer descriptor, return type is int (cast)
+        if ret_expr[0] == 'ptr':
+            ret_c = f'(int){ret_c}'
+            rettype = 'int'
+        else:
+            rettype = 'int'
+
+    externs = ''.join(f'extern char {s}[];\n' for s in sorted(set(globals_.values())))
+    if externs:
+        externs += '\n'
+
+    # Try all store orderings
+    for perm in itertools.permutations(range(len(cstores))):
+        stmts = [store_stmt(cstores[i]) for i in perm]
+        if any(s is None for s in stmts):
+            continue
+        if ret_c:
+            stmts = [f'    int r = {ret_c};'] + stmts + ['    return r;']
+        params = ', '.join(f'int *p{i}' if i == pidx else f'int p{i}' for i in range(nargs))
+        src = externs + f'{rettype} {name}({params}) {{\n' + '\n'.join(stmts) + '\n}\n'
+        yield src, f'perm {perm}'
+
+    # Case: only a return expression, no stores
+    if not cstores and ret_c:
+        params = ', '.join(f'int *p{i}' if i == pidx else f'int p{i}' for i in range(nargs))
+        src = externs + f'int {name}({params}) {{\n    return {ret_c};\n}}\n'
+        yield src, 'return only'
+
+
+def try_function(name, flags):
+    addr = addr_of(name)
+    size = size_of(name)
+    if addr is None or size is None:
+        return None, 'no addr/size'
+    insts = parse_insts(name)
+    retail = ROM.read_bytes()[addr - 0x100000 : addr - 0x100000 + size]
+    syms = load_symbol_values()
+    for src, desc in gen_candidates(name, insts):
+        srcfile = OUT_DIR / f'{name}.c'
+        srcfile.parent.mkdir(parents=True, exist_ok=True)
+        srcfile.write_text(src, encoding='utf-8')
+        out = OUT_DIR / f'{name}.o'
+        proc = compile_c(srcfile, out, flags)
+        if proc.returncode != 0:
+            continue
+        ok, patched = compare(out, retail, syms)
+        if ok:
+            return src, desc
+    return None, 'no candidate matched'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('functions', nargs='+')
+    ap.add_argument('--flags', default=DEFAULT_FLAGS)
+    ap.add_argument('--write', action='store_true')
+    args = ap.parse_args()
+    success = 0
+    for name in args.functions:
+        src, desc = try_function(name, args.flags)
+        if src:
+            print(f'MATCH {name}: {desc}')
+            print(src)
+            if args.write:
+                (SRC_DIR / f'{name}.c').write_text(src, encoding='utf-8')
+            success += 1
+        else:
+            print(f'FAIL  {name}: {desc}')
+    print(f'{success}/{len(args.functions)} matched')
+
+
+if __name__ == '__main__':
+    main()

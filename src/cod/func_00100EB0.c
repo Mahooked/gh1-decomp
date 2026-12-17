@@ -1,1 +1,9 @@
-__asm__(".set noreorder; .set noat; .globl func_00100EB0; .ent func_00100EB0; func_00100EB0: .word 0x3c020030; .word 0xac850000; .word 0x2442ded0; .word 0xac860008; .word 0xac820004; .word 0x03e00008; .word 0x0080102d; .end func_00100EB0;");
+extern char D_002FDED0[];
+
+int func_00100EB0(int *p0, int p1, int p2) {
+    int r = (int)p0;
+    p0[0] = p1;
+    p0[1] = (int)&D_002FDED0;
+    p0[2] = p2;
+    return r;
+}

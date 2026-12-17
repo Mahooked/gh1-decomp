@@ -1,1 +1,4 @@
-__asm__(".set noreorder; .set noat; .globl func_0022E2C0; .ent func_0022E2C0; func_0022E2C0: .word 0xa486000c; .word 0x03e00008; .word 0xac850004; .end func_0022E2C0;");
+void func_0022E2C0(int *p0, int p1, int p2) {
+    p0[1] = p1;
+    ((short*)p0)[6] = (short)p2;
+}
