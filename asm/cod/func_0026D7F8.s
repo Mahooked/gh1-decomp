@@ -40,7 +40,7 @@ glabel func_0026D7F8
 endlabel func_0026D7F8
     /* 16D854 0026D854 00000000 */  nop
 
-.align 3
+.align 2
 nonmatching func_0026D858
 
 dlabel func_0026D858
