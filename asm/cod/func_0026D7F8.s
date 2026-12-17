@@ -80,7 +80,7 @@ dlabel D_0026D8A0
 .align 2
     /* 16D8A8 0026D8A8 FF00FF00 */ .word 0x00FF00FF /* invalid instruction */
     /* 16D8AC 0026D8AC FF00FF00 */ .word 0x00FF00FF /* invalid instruction */
-.align 3
+.align 2
     /* 16D8B0 0026D8B0 0800E003 */ .word 0x03E00008
     /* 16D8B4 0026D8B4 00000000 */ .word 0x00000000
 enddlabel func_0026D858
