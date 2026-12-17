@@ -46,7 +46,7 @@ nonmatching func_0026D858
 dlabel func_0026D858
     /* 16D858 0026D858 18000C24 */ .word 0x240C0018
     /* 16D85C 0026D85C 27000A3C */ .word 0x3C0A0027
-.align 3
+.align 2
     /* 16D860 0026D860 A0D84A25 */ .word 0x254AD8A0
     /* 16D864 0026D864 00004B79 */ .word 0x794B0000
 .align 3
