@@ -10,20 +10,20 @@ Engine toolchain into a byte-identical copy of the retail executable.
 
 - [x] Disc inspected and retail ELF extracted
 - [x] Project split with `splat` (code, VU microcode, data, rodata, bss)
-- [x] Preliminary symbol map: 8,720 function entry points recovered by spimdisasm
+- [x] Preliminary symbol map: 8,718 function entry points recovered by spimdisasm
 - [x] Entry point traced: `_start` -> `main`, engine notes in [docs/FINDINGS.md](docs/FINDINGS.md)
 - [x] **Baseline build**: the full split reassembles and links to the exact retail image (`sha1 0f9473...`)
 - [x] Original compiler identified: SN Systems `ee-gcc 2.95.3` (`2.95.3-136`)
 - [x] First byte-matching functions (`-O2 -G0`), tracked in `matched.txt`
-- [x] 8718 functions matched (accessors, wrappers, constructors, constant returns)
-- [ ] Symbol map cleaned up and named
-- [ ] Full binary match
+- [x] **8,718/8,718 recovered functions matched** (full image byte-identical / SHA1 `0f9473968ff5b7cbd2ca6f5bd422de11610d3b6f`)
+- [ ] Symbol map cleaned up and named (debug/prototype ELF inspected as local reference; no debug-derived names integrated without proof because debug build differs from retail and has no exact byte/size-equivalent function matches)
+- [ ] Readable C decompilation (many matched units are currently retail-byte-identical asm stubs, not original source)
 
-8718 of the 8,720 recovered functions now have a byte-matching C implementation in
-`src/`; the rest of `asm/` is the generated split of the retail binary. Every
-matched function is compiled with the original SN Systems `ee-gcc 2.95.3` and
-linked in place of its assembly, and the full build still hashes to the retail
-image.
+8,718 of 8,718 recovered functions have a byte-matching implementation in
+`src/` (many as exact retail-byte `__asm__` stubs). Every matched function is
+compiled with the original SN Systems `ee-gcc 2.95.3` and linked in place of its
+assembly, and the full build still hashes to the retail image. This is a
+byte-matching base, not the original developers' source.
 
 ## Requirements
 
