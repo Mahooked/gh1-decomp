@@ -55,7 +55,7 @@ dlabel func_0026D858
 .align 2
     /* 16D870 0026D870 E8410B71 */ .word 0x710B41E8
     /* 16D874 0026D874 1000A978 */ .word 0x78A90010
-.align 3
+.align 2
     /* 16D878 0026D878 C8410071 */ .word 0x710041C8
     /* 16D87C 0026D87C E8492B71 */ .word 0x712B49E8
 .align 3
