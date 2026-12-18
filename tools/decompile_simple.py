@@ -9,6 +9,7 @@ equality against the retail image.
 from __future__ import annotations
 
 import argparse
+import functools
 import itertools
 import re
 from pathlib import Path
@@ -39,6 +40,11 @@ def parse_insts(name):
     t = (ASM_DIR / f"{name}.s").read_text(errors='replace')
     return [(m.group(4).strip(), m.group(5).strip())
             for line in t.splitlines() if (m := INST_RE.search(line))]
+
+
+@functools.lru_cache(maxsize=1)
+def load_symbol_values_cached():
+    return load_symbol_values()
 
 
 def addr_of(name):
@@ -345,8 +351,10 @@ def gen_candidates(name, insts):
     if externs:
         externs += '\n'
 
-    # Try all store orderings
-    for perm in itertools.permutations(range(len(cstores))):
+    # Try store orderings, starting with the order seen in the asm.
+    # Cap the search so large store blocks don't make bulk scans impractical.
+    perms = itertools.islice(itertools.permutations(range(len(cstores))), 720)
+    for perm in perms:
         stmts = [store_stmt(cstores[i]) for i in perm]
         if any(s is None for s in stmts):
             continue
@@ -383,7 +391,7 @@ def try_function(name, flags):
         return None, 'no addr/size'
     insts = parse_insts(name)
     retail = ROM.read_bytes()[addr - 0x100000 : addr - 0x100000 + size]
-    syms = load_symbol_values()
+    syms = load_symbol_values_cached()
     for src, desc in gen_candidates(name, insts):
         srcfile = OUT_DIR / f'{name}.c'
         srcfile.parent.mkdir(parents=True, exist_ok=True)

@@ -1,1 +1,13 @@
-__asm__(".set noreorder; .set noat; .globl func_0023F250; .ent func_0023F250; func_0023F250: .word 0x3c020030; .word 0xac850000; .word 0x2442cd08; .word 0xac860014; .word 0xac820018; .word 0x0080102d; .word 0xac800004; .word 0xac800008; .word 0xac80000c; .word 0x03e00008; .word 0xac800010; .end func_0023F250;");
+extern char D_002FCD08[];
+
+int func_0023F250(int *p0, int p1, int p2) {
+    int r = (int)p0;
+    p0[0] = p1;
+    p0[6] = (int)&D_002FCD08;
+    p0[5] = p2;
+    p0[1] = 0;
+    p0[2] = 0;
+    p0[3] = 0;
+    p0[4] = 0;
+    return r;
+}
