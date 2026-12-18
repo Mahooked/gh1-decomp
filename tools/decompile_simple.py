@@ -259,12 +259,91 @@ def c_expr(desc, arg_regs, pidx):
     return None
 
 
+def gen_struct_table_candidates(name, insts):
+    """Handle global struct-array accesses (sll index + field load)."""
+    ops = [(m, o) for m, o in insts if m != 'nop']
+    jidx = next((i for i, (m, _) in enumerate(ops) if m == 'jr'), None)
+    if jidx is None:
+        return
+    pre = ops[:jidx]
+    post = ops[jidx + 1:]
+
+    sym = None
+    lui_reg = None
+    sll_dst = None
+    sll_src = None
+    shift = None
+    addu_dst = None
+    for i, (m, o) in enumerate(pre):
+        hm = re.match(r'\$(\w+),\s*%hi\((\w+)\)', o)
+        if m == 'lui' and hm:
+            sym, lui_reg = hm.group(2), reg(hm.group(1))
+        sm = re.match(r'\$(\w+),\s*\$(\w+),\s*(\d+)', o)
+        if m == 'sll' and sm:
+            sll_dst, sll_src = reg(sm.group(1)), reg(sm.group(2))
+            shift = int(sm.group(3))
+        lm = re.match(r'\$(\w+),\s*\$(\w+),\s*%lo\((\w+)\)', o)
+        if m == 'addiu' and lm and sym and reg(lm.group(2)) == lui_reg and lm.group(3) == sym:
+            lui_reg = reg(lm.group(1))
+        am = re.match(r'\$(\w+),\s*\$(\w+),\s*\$(\w+)', o)
+        if m == 'addu' and am:
+            dst, a, b = reg(am.group(1)), reg(am.group(2)), reg(am.group(3))
+            if sll_dst and lui_reg and {a, b} == {sll_dst, lui_reg}:
+                addu_dst = dst
+    if not (sym and sll_src and sll_src in ARG_REGS and shift and addu_dst and lui_reg):
+        return
+
+    off = None
+    for m, o in pre + post:
+        wm = re.match(r'\$(\w+),\s*(0x[0-9A-Fa-f]+|-?\d+)\(\$(\w+)\)', o)
+        if m == 'lw' and wm and reg(wm.group(1)) == 'v0' and reg(wm.group(3)) in (addu_dst, lui_reg, sll_dst):
+            off = int(wm.group(2), 0)
+            break
+    if off is None or off % 4 or off < 0:
+        return
+    stride = 1 << shift
+    if stride % 4 or off + 4 > stride:
+        return
+
+    suffix = ''
+    for m, o in post:
+        if m == 'sll':
+            cm = re.match(r'\$(\w+),\s*\$(\w+),\s*(\d+)', o)
+            if cm and reg(cm.group(1)) == 'v0' and reg(cm.group(2)) == 'v0':
+                suffix = f' << {int(cm.group(3))}'
+        elif m == 'srl':
+            cm = re.match(r'\$(\w+),\s*\$(\w+),\s*(\d+)', o)
+            if cm and reg(cm.group(1)) == 'v0' and reg(cm.group(2)) == 'v0':
+                suffix = f' >> {int(cm.group(3))}'
+        elif m == 'addiu':
+            cm = re.match(r'\$(\w+),\s*\$(\w+),\s*(0x[0-9A-Fa-f]+|-?\d+)', o)
+            if cm and reg(cm.group(1)) == 'v0' and reg(cm.group(2)) == 'v0':
+                suffix = f' + {int(cm.group(3), 0)}'
+
+    pidx = ARG_REGS.index(sll_src)
+    pad = off
+    rest = stride - off - 4
+    typedef = f'typedef struct {{ char pad[{pad}]; int field; char rest[{rest}]; }} S;\n'
+    extern = f'extern S {sym}[];\n\n'
+    params = ', '.join(f'int p{i}' for i in range(max(pidx + 1, 1)))
+    expr = f'{sym}[p{pidx}].field{suffix}'
+    variants = [
+        f'return {expr};',
+        f'int v = {expr};\n    return v;',
+        f'int i = p{pidx};\n    return {sym}[i].field{suffix}',
+    ]
+    for k, stmt in enumerate(variants):
+        src = typedef + extern + f'int {name}({params}) {{\n    {stmt}\n}}\n'
+        yield src, f'struct table {k}'
+
+
 def gen_candidates(name, insts):
     mnems = [m for m, o in insts]
     if any(m in BRANCH_MNEMS for m in mnems):
         return
     if 'jr' not in mnems:
         return
+    yield from gen_struct_table_candidates(name, insts)
     frame = detect_frame(insts)
     frame_decl = f'    volatile char pad[{frame}]; (void)pad;\n' if frame else ''
     body = strip_prologue(insts)

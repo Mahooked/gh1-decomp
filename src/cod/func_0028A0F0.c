@@ -1,1 +1,20 @@
-__asm__(".set noreorder; .set noat; .globl func_0028A0F0; .ent func_0028A0F0; func_0028A0F0: .word 0x3c020029; .word 0x3c030029; .word 0x3c080029; .word 0x3c090029; .word 0x2442a970; .word 0x2463a9d8; .word 0x2508aa58; .word 0x2529aac0; .word 0xac870054; .word 0xa485000c; .word 0xa486000e; .word 0xac820020; .word 0xac830024; .word 0xac880028; .word 0xac89002c; .word 0xac800000; .word 0xac800004; .word 0xac800008; .word 0xac800010; .word 0xac800018; .word 0x03e00008; .word 0xac84001c; .end func_0028A0F0;");
+extern char func_0028A970[];
+extern char func_0028A9D8[];
+extern char func_0028AA58[];
+extern char func_0028AAC0[];
+
+void func_0028A0F0(int *p0, int p1, int p2, int p3) {
+    p0[21] = p3;
+    ((short*)p0)[6] = (short)p1;
+    ((short*)p0)[7] = (short)p2;
+    p0[8] = (int)&func_0028A970;
+    p0[9] = (int)&func_0028A9D8;
+    p0[10] = (int)&func_0028AA58;
+    p0[11] = (int)&func_0028AAC0;
+    p0[1] = 0;
+    p0[2] = 0;
+    p0[4] = 0;
+    p0[6] = 0;
+    p0[7] = p0;
+    p0[0] = 0;
+}

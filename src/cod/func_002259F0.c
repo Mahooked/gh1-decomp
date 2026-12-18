@@ -1,1 +1,6 @@
-__asm__(".set noreorder; .set noat; .globl func_002259F0; .ent func_002259F0; func_002259F0: .word 0x3c030039; .word 0x000420c0; .word 0x2463bf00; .word 0x00641821; .word 0x03e00008; .word 0x8c620004; .end func_002259F0;");
+typedef struct { char pad[4]; int field; char rest[0]; } S;
+extern S D_0038BF00[];
+
+int func_002259F0(int p0) {
+    return D_0038BF00[p0].field;
+}
