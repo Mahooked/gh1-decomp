@@ -162,13 +162,13 @@ def analyze_body(body, arg_regs):
             ret_expr = ('ptr', val_expr(rm.group(1), arg_regs, globals_, loads))
             continue
 
-        # xor $v0, $vA, $vB → track as computation
+        # xor $v0, $vA, $vB -> track as computation
         xm = re.match(r'(\$\w+),\s*(\$\w+),\s*(\$\w+)', o)
         if m == 'xor' and xm:
             dst, a, b = reg(xm.group(1)), reg(xm.group(2)), reg(xm.group(3))
             loads[dst] = ('xor', val_expr(a, arg_regs, globals_, loads), val_expr(b, arg_regs, globals_, loads))
             continue
-        # sltu $v0, $zero, $vX → boolean
+        # sltu $v0, $zero, $vX -> boolean
         sm = re.match(r'(\$\w+),\s*\$zero,\s*(\$\w+)', o)
         if m == 'sltu' and sm:
             dst, a = reg(sm.group(1)), reg(sm.group(2))
@@ -221,7 +221,7 @@ def c_expr(desc, arg_regs, pidx):
         return f'({a} ^ {b})' if a and b else None
     if kind == 'neq':
         a = c_expr(desc[1], arg_regs, pidx)
-        return f'({a} != 0)' if a else None
+        return f'(({a} != 0) ? 1 : 0)' if a else None
     if kind == 'add':
         a = c_expr(desc[1], arg_regs, pidx)
         b = c_expr(desc[2], arg_regs, pidx)
@@ -247,39 +247,40 @@ def gen_candidates(name, insts):
     stores, ret_expr, loads, other, globals_ = result
     if other:
         return
-    if not stores and not ret_expr:
+    # allow computed $v0 return with no stores
+    has_v0_ret = ('v0' in loads and not stores and ret_expr is None)
+    if not stores and not ret_expr and not has_v0_ret:
         return
 
-    # Determine all argument registers used as store bases or values
+    # Determine all argument registers used
     used = set()
+    def collect(d):
+        if not isinstance(d, tuple):
+            return
+        if d[0] == 'arg':
+            used.add(d[1])
+        elif d[0] in ('xor','add'):
+            collect(d[1]); collect(d[2])
+        elif d[0] == 'neq':
+            collect(d[1])
+        elif d[0] == 'addimm':
+            collect(d[1])
+        elif d[0] == 'ptr':
+            collect(d[1])
+        elif d[0] == 'load':
+            collect(d[1])
+        elif d[0] == 'mem':
+            _, base, off, width, signed = d
+            if base in ARG_REGS:
+                used.add(ARG_REGS.index(base))
     for b, off, vd, w in stores:
         if b in ARG_REGS:
             used.add(ARG_REGS.index(b))
-        def collect(d):
-            if d[0] == 'arg':
-                used.add(d[1])
-            elif d[0] in ('xor','add'):
-                collect(d[1]); collect(d[2])
-            elif d[0] == 'neq':
-                collect(d[1])
-            elif d[0] == 'addimm':
-                collect(d[1])
-            elif d[0] == 'ptr':
-                collect(d[1])
         collect(vd)
     if ret_expr:
-        def collect2(d):
-            if d[0] == 'arg':
-                used.add(d[1])
-            elif d[0] in ('xor','add'):
-                collect2(d[1]); collect2(d[2])
-            elif d[0] == 'neq':
-                collect2(d[1])
-            elif d[0] == 'addimm':
-                collect2(d[1])
-            elif d[0] == 'ptr':
-                collect2(d[1])
-        collect2(ret_expr)
+        collect(ret_expr)
+    if 'v0' in loads and not stores:
+        collect(loads['v0'])
     nargs = max(used) + 1 if used else 0
 
     # Convert stores to (base_idx, offset, expr, width)
@@ -311,17 +312,34 @@ def gen_candidates(name, insts):
 
     # Return expression
     ret_c = None
+    ret_c_alt = None
     rettype = 'void'
     if ret_expr:
         ret_c = c_expr(ret_expr, ARG_REGS, pidx)
         if ret_c is None:
             return
-        # If ret is a pointer descriptor, return type is int (cast)
         if ret_expr[0] == 'ptr':
             ret_c = f'(int){ret_c}'
             rettype = 'int'
         else:
             rettype = 'int'
+    elif 'v0' in loads and not stores:
+        # computed return in $v0
+        ret_c = c_expr(loads['v0'], ARG_REGS, 0)
+        if ret_c is None:
+            return
+        rettype = 'int'
+        # For xor+neq patterns, try swapping operand evaluation order by also
+        # emitting an alternate form with explicit temp order.
+        v0 = loads['v0']
+        if v0[0] == 'neq' and isinstance(v0[1], tuple) and v0[1][0] == 'load':
+            inner = v0[1][1]
+            if inner[0] == 'xor':
+                a = c_expr(inner[1], ARG_REGS, 0)
+                b = c_expr(inner[2], ARG_REGS, 0)
+                if a and b:
+                    # alternate: load second then first in source-level temps
+                    ret_c_alt = ('xorneq_temps', b, a)
 
     externs = ''.join(f'extern char {s}[];\n' for s in sorted(set(globals_.values())))
     if externs:
@@ -343,6 +361,19 @@ def gen_candidates(name, insts):
         params = ', '.join(f'int *p{i}' if i == pidx else f'int p{i}' for i in range(nargs))
         src = externs + f'int {name}({params}) {{\n    return {ret_c};\n}}\n'
         yield src, 'return only'
+        # xor+neq temp order variants
+        if 'v0' in loads and isinstance(loads['v0'], tuple) and loads['v0'][0] == 'neq':
+            inner_load = loads['v0'][1]
+            if isinstance(inner_load, tuple) and inner_load[0] == 'load':
+                inner = inner_load[1]
+                if isinstance(inner, tuple) and inner[0] == 'xor':
+                    a = c_expr(inner[1], ARG_REGS, 0)
+                    b = c_expr(inner[2], ARG_REGS, 0)
+                    if a and b:
+                        src2 = externs + f'int {name}({params}) {{\n    int b = {b};\n    int a = {a};\n    return (a ^ b) != 0;\n}}\n'
+                        yield src2, 'xorneq temps b-first'
+                        src3 = externs + f'int {name}({params}) {{\n    int a = {a};\n    int b = {b};\n    return (a ^ b) != 0;\n}}\n'
+                        yield src3, 'xorneq temps a-first'
 
 
 def try_function(name, flags):
@@ -361,7 +392,10 @@ def try_function(name, flags):
         proc = compile_c(srcfile, out, flags)
         if proc.returncode != 0:
             continue
-        ok, patched = compare(out, retail, syms)
+        try:
+            ok, patched = compare(out, retail, syms)
+        except Exception:
+            ok = False
         if ok:
             return src, desc
     return None, 'no candidate matched'
