@@ -1,1 +1,8 @@
-__asm__(".set noreorder; .set noat; .globl func_001C0A10; .ent func_001C0A10; func_001C0A10: .word 0x27bdfff0; .word 0xac850010; .word 0x0080102d; .word 0xac800000; .word 0xac800004; .word 0xac80000c; .word 0x03e00008; .word 0x27bd0010; .end func_001C0A10;");
+int func_001C0A10(int *p0, int p1) {
+    volatile char pad[16]; (void)pad;
+    p0[4] = p1;
+    p0[0] = 0;
+    p0[1] = 0;
+    p0[3] = 0;
+    return (int)p0;
+}

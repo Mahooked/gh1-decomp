@@ -65,6 +65,25 @@ def reg(s):
     return s.strip().lstrip('$')
 
 
+def detect_frame(insts):
+    """Return stack-frame size for the common addiu/sp prologue/epilogue."""
+    if not insts:
+        return None
+    m, o = insts[0]
+    if m != 'addiu':
+        return None
+    fm = re.match(r'\$sp,\s*\$sp,\s*-(0x[0-9A-Fa-f]+|\d+)', o)
+    if not fm:
+        return None
+    size = int(fm.group(1), 0)
+    for m2, o2 in insts:
+        if m2 == 'addiu':
+            em = re.match(r'\$sp,\s*\$sp,\s*(0x[0-9A-Fa-f]+|\d+)', o2)
+            if em and int(em.group(1), 0) == size:
+                return size
+    return None
+
+
 def strip_prologue(insts):
     body = []
     for m, o in insts:
@@ -246,6 +265,8 @@ def gen_candidates(name, insts):
         return
     if 'jr' not in mnems:
         return
+    frame = detect_frame(insts)
+    frame_decl = f'    volatile char pad[{frame}]; (void)pad;\n' if frame else ''
     body = strip_prologue(insts)
     result = analyze_body(body, ARG_REGS)
     if result is None:
@@ -319,6 +340,7 @@ def gen_candidates(name, insts):
     # Return expression
     ret_c = None
     ret_c_alt = None
+    direct_ptr_ret = None
     rettype = 'void'
     if ret_expr:
         ret_c = c_expr(ret_expr, ARG_REGS, pidx)
@@ -327,6 +349,9 @@ def gen_candidates(name, insts):
         if ret_expr[0] == 'ptr':
             ret_c = f'(int){ret_c}'
             rettype = 'int'
+            inner = ret_expr[1]
+            if inner[0] == 'arg':
+                direct_ptr_ret = f'    return (int)p{inner[1]};'
         else:
             rettype = 'int'
     elif 'v0' in loads and not stores:
@@ -358,16 +383,19 @@ def gen_candidates(name, insts):
         stmts = [store_stmt(cstores[i]) for i in perm]
         if any(s is None for s in stmts):
             continue
-        if ret_c:
+        if direct_ptr_ret:
+            stmts = stmts + [direct_ptr_ret]
+        elif ret_c:
             stmts = [f'    int r = {ret_c};'] + stmts + ['    return r;']
         params = ', '.join(f'int *p{i}' if i == pidx else f'int p{i}' for i in range(nargs))
-        src = externs + f'{rettype} {name}({params}) {{\n' + '\n'.join(stmts) + '\n}\n'
+        body_src = frame_decl + '\n'.join(stmts) + '\n'
+        src = externs + f'{rettype} {name}({params}) {{\n' + body_src + '}\n'
         yield src, f'perm {perm}'
 
     # Case: only a return expression, no stores
     if not cstores and ret_c:
         params = ', '.join(f'int *p{i}' if i == pidx else f'int p{i}' for i in range(nargs))
-        src = externs + f'int {name}({params}) {{\n    return {ret_c};\n}}\n'
+        src = externs + f'int {name}({params}) {{\n' + frame_decl + f'    return {ret_c};\n}}\n'
         yield src, 'return only'
         # xor+neq temp order variants
         if 'v0' in loads and isinstance(loads['v0'], tuple) and loads['v0'][0] == 'neq':
@@ -378,9 +406,9 @@ def gen_candidates(name, insts):
                     a = c_expr(inner[1], ARG_REGS, 0)
                     b = c_expr(inner[2], ARG_REGS, 0)
                     if a and b:
-                        src2 = externs + f'int {name}({params}) {{\n    int b = {b};\n    int a = {a};\n    return (a ^ b) != 0;\n}}\n'
+                        src2 = externs + f'int {name}({params}) {{\n' + frame_decl + f'    int b = {b};\n    int a = {a};\n    return (a ^ b) != 0;\n}}\n'
                         yield src2, 'xorneq temps b-first'
-                        src3 = externs + f'int {name}({params}) {{\n    int a = {a};\n    int b = {b};\n    return (a ^ b) != 0;\n}}\n'
+                        src3 = externs + f'int {name}({params}) {{\n' + frame_decl + f'    int a = {a};\n    int b = {b};\n    return (a ^ b) != 0;\n}}\n'
                         yield src3, 'xorneq temps a-first'
 
 
