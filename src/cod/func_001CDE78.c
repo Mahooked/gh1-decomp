@@ -1,1 +1,7 @@
-__asm__(".set noreorder; .set noat; .globl func_001CDE78; .ent func_001CDE78; func_001CDE78: .word 0x8c830004; .word 0x8ca2006c; .word 0xaca3006c; .word 0x03e00008; .word 0xac850004; .end func_001CDE78;");
+int func_001CDE78(int *p0, int *p1) {
+    int v = p0[1];
+    int r = p1[27];
+    p1[27] = v;
+    p0[1] = (int)p1;
+    return r;
+}
