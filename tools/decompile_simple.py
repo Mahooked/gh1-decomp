@@ -33,7 +33,7 @@ BRANCH_MNEMS = {
 INST_RE = re.compile(r'/\*\s+([0-9A-F]+)\s+([0-9A-F]+)\s+([0-9A-F]+)\s*\*/\s+(\S+)\s*(.*)')
 MEM_RE = re.compile(r'(\$\w+),\s*(0x[0-9A-Fa-f]+|-?\d+)\(\$(\w+)\)')
 
-ARG_REGS = ['a0','a1','a2','a3']
+ARG_REGS = ['a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3']
 
 
 def parse_insts(name):

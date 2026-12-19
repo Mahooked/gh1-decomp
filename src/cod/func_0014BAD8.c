@@ -1,1 +1,7 @@
-__asm__(".set noreorder; .set noat; .globl func_0014BAD8; .ent func_0014BAD8; func_0014BAD8: .word 0xac850000; .word 0x0080102d; .word 0xac860004; .word 0xac870008; .word 0x03e00008; .word 0xac88000c; .end func_0014BAD8;");
+int func_0014BAD8(int *p0, int p1, int p2, int p3, int p4) {
+    p0[0] = p1;
+    p0[1] = p2;
+    p0[2] = p3;
+    p0[3] = p4;
+    return (int)p0;
+}
