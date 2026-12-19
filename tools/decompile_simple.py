@@ -205,7 +205,7 @@ def analyze_body(body, arg_regs):
             loads[dst] = ('add', val_expr(a, arg_regs, globals_, loads), val_expr(b, arg_regs, globals_, loads))
             continue
         # addiu $v0, $vA, imm
-        ai = re.match(r'(\$\w+),\s*(\$\w+),\s*(-?\d+|0x[0-9A-Fa-f]+)', o)
+        ai = re.match(r'(\$\w+),\s*(\$\w+),\s*(-?0x[0-9A-Fa-f]+|-?\d+)', o)
         if m == 'addiu' and ai:
             dst, a, imm = reg(ai.group(1)), reg(ai.group(2)), ai.group(3)
             immv = int(imm, 0) if imm.startswith('0x') else int(imm)
