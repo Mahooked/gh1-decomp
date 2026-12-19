@@ -259,6 +259,61 @@ def c_expr(desc, arg_regs, pidx):
     return None
 
 
+def gen_shift_sum_candidates(name, insts):
+    """Handle char* + (index<<n) + constant + (index<<m) pointer returns."""
+    ops = [(m, o) for m, o in insts if m != 'nop']
+    jidx = next((i for i, (m, _) in enumerate(ops) if m == 'jr'), None)
+    if jidx is None:
+        return
+    seq = ops[:jidx] + ops[jidx + 1:]
+    if len(seq) != 5:
+        return
+    if seq[0][0] != 'sll' or seq[1][0] != 'sll' or seq[2][0] != 'addiu' or seq[3][0] != 'addu' or seq[4][0] != 'addu':
+        return
+    s1 = re.match(r'\$(\w+),\s*\$(\w+),\s*(\d+)', seq[0][1])
+    s2 = re.match(r'\$(\w+),\s*\$(\w+),\s*(\d+)', seq[1][1])
+    ai = re.match(r'\$(\w+),\s*\$(\w+),\s*(0x[0-9A-Fa-f]+|-?\d+)', seq[2][1])
+    a1 = re.match(r'\$(\w+),\s*\$(\w+),\s*\$(\w+)', seq[3][1])
+    a2 = re.match(r'\$(\w+),\s*\$(\w+),\s*\$(\w+)', seq[4][1])
+    if not (s1 and s2 and ai and a1 and a2):
+        return
+    r1, src1, k1 = reg(s1.group(1)), reg(s1.group(2)), int(s1.group(3))
+    r2, src2, k2 = reg(s2.group(1)), reg(s2.group(2)), int(s2.group(3))
+    ad, asrc, imm_s = reg(ai.group(1)), reg(ai.group(2)), ai.group(3)
+    base, add1 = reg(a1.group(2)), reg(a1.group(3))
+    vdst, vleft, add2 = reg(a2.group(1)), reg(a2.group(2)), reg(a2.group(3))
+    if not (r1 == src1 and r2 == src2 and src1 in ARG_REGS and src2 in ARG_REGS):
+        return
+    if ad != asrc or ad not in (r1, r2):
+        return
+    if base not in ARG_REGS or add1 not in (r1, r2) or vdst != 'v0' or vleft != 'v0' or add2 not in (r1, r2):
+        return
+    imm = int(imm_s, 0)
+    bi = ARG_REGS.index(base)
+    if ad == r1:
+        ia, ka, ib, kb = src1, k1, src2, k2
+    else:
+        ia, ka, ib, kb = src2, k2, src1, k1
+    pa, pb = ARG_REGS.index(ia), ARG_REGS.index(ib)
+    params = ', '.join(
+        f'char *p{i}' if i == bi else f'int p{i}'
+        for i in range(max(bi, pa, pb) + 1)
+    )
+    stmts = [
+        f'    int a = (p{pa} << {ka}) + {imm};',
+        f'    int b = (p{pb} << {kb});',
+        f'    return (int)(p{bi} + a + b);',
+    ]
+    src = f'int {name}({params}) {{\n' + '\n'.join(stmts) + '\n}\n'
+    yield src, 'shift sum'
+    src2 = f'int {name}({params}) {{\n' + '\n'.join([
+        f'    int b = (p{pb} << {kb});',
+        f'    int a = (p{pa} << {ka}) + {imm};',
+        f'    return (int)(p{bi} + a + b);',
+    ]) + '\n}\n'
+    yield src2, 'shift sum reversed'
+
+
 def gen_struct_table_candidates(name, insts):
     """Handle global struct-array accesses (sll index + field load)."""
     ops = [(m, o) for m, o in insts if m != 'nop']
@@ -343,6 +398,7 @@ def gen_candidates(name, insts):
         return
     if 'jr' not in mnems:
         return
+    yield from gen_shift_sum_candidates(name, insts)
     yield from gen_struct_table_candidates(name, insts)
     frame = detect_frame(insts)
     frame_decl = f'    volatile char pad[{frame}]; (void)pad;\n' if frame else ''
