@@ -1,1 +1,12 @@
-__asm__(".set noreorder; .set noat; .globl func_00226390; .ent func_00226390; func_00226390: .word 0x308200ff; .word 0x00021902; .word 0x2404000a; .word 0x00641818; .word 0x3042000f; .word 0x00431021; .word 0x03e00008; .word 0x304200ff; .end func_00226390;");
+int func_00226390(int x)
+{
+    register unsigned int v asm("$2") = x & 0xFF;
+    register unsigned int hi asm("$3") = ((unsigned int)v) >> 4;
+    register int ten asm("$4") = 10;
+    unsigned int lo;
+
+    hi = hi * ten;
+    lo = v & 0xF;
+    v = lo + hi;
+    return v & 0xFF;
+}

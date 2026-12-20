@@ -1,1 +1,16 @@
-__asm__(".set noreorder; .set noat; .globl func_001A94E0; .ent func_001A94E0; func_001A94E0: .word 0x3c070037; .word 0x24058000; .word 0x8ce285c0; .word 0x3c04fff0; .word 0x3484ffff; .word 0x3c060001; .word 0x00451024; .word 0x3c03c00f; .word 0x00441024; .word 0x3463ffff; .word 0x00461025; .word 0x00431024; .word 0x03e00008; .word 0xace285c0; .end func_001A94E0;");
+extern unsigned int D_003685C0;
+
+void func_001A94E0(void)
+{
+    register unsigned int v asm("$2") = D_003685C0;
+    register int a1 asm("$5") = -0x8000;
+    register unsigned int a0 asm("$4") = 0xFFF0FFFF;
+    register unsigned int a2 asm("$6") = 0x00010000;
+    register unsigned int v1 asm("$3") = 0xC00FFFFF;
+
+    v &= a1;
+    v &= a0;
+    v |= a2;
+    v &= v1;
+    D_003685C0 = v;
+}

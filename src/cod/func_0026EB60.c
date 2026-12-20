@@ -1,1 +1,7 @@
-__asm__(".set noreorder; .set noat; .globl func_0026EB60; .ent func_0026EB60; func_0026EB60: .word 0x3c021000; .word 0x00053702; .word 0x34422000; .word 0x3c03002f; .word 0xac450000; .word 0x24632380; .word 0x00063080; .word 0x00c33021; .word 0x8cc20000; .word 0x03e00008; .word 0xac820818; .end func_0026EB60;");
+extern int D_002F2380[];
+
+void func_0026EB60(int *p, unsigned int v)
+{
+    *(volatile unsigned int *)0x10002000 = v;
+    p[0x206] = D_002F2380[v >> 28];
+}
