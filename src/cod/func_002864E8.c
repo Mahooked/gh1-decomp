@@ -1,1 +1,4 @@
-__asm__(".set noreorder; .set noat; .globl func_002864E8; .ent func_002864E8; func_002864E8: .word 0x90830054; .word 0x24020001; .word 0x00a21004; .word 0x00621825; .word 0x03e00008; .word 0xa0830054; .end func_002864E8;");
+void func_002864E8(unsigned char *p, int i)
+{
+    p[0x54] |= (unsigned char)(1 << i);
+}

@@ -1,1 +1,15 @@
-__asm__(".set noreorder; .set noat; .globl func_002C4450; .ent func_002C4450; func_002C4450: .word 0xc4810030; .word 0x46800860; .word 0xc4800034; .word 0x46800020; .word 0x46010003; .word 0x03e00008; .word 0x00000000; .end func_002C4450;");
+float func_002C4450(int *p)
+{
+    register float d asm("$f1");
+    register float n asm("$f0");
+    register float r asm("$f0");
+
+    __asm__ __volatile__("lwc1 $f1, 0x30($4)\n\t"
+        "cvt.s.w $f1, $f1\n\t"
+        "lwc1 $f0, 0x34($4)\n\t"
+        "cvt.s.w $f0, $f0" : : "r"(p));
+    r = n / d;
+
+    __asm__ __volatile__("nop");
+    return r;
+}
