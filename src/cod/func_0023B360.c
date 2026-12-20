@@ -1,1 +1,6 @@
-__asm__(".set noreorder; .set noat; .globl func_0023B360; .ent func_0023B360; func_0023B360: .word 0x3c020042; .word 0x00042140; .word 0x24421e80; .word 0x00822021; .word 0x8c82000c; .word 0x03e00008; .word 0x00021080; .end func_0023B360;");
+extern char D_00421E80[];
+
+int func_0023B360(int p0) {
+    char *p = D_00421E80 + p0 * 0x20;
+    return (*(int *)(p + 0xc)) << 2;
+}
