@@ -1,1 +1,13 @@
-__asm__(".set noreorder; .set noat; .globl func_002762B8; .ent func_002762B8; func_002762B8: .word 0x308200ff; .word 0x00021902; .word 0x24040006; .word 0x00640018; .word 0x00001812; .word 0x00431023; .word 0x03e00008; .word 0x304200ff; .end func_002762B8;");
+int func_002762B8(int x)
+{
+    register unsigned int v asm("$2") = x & 0xFF;
+    register unsigned int h asm("$3") = ((unsigned int)v) >> 4;
+    register int six asm("$4") = 6;
+    register int r asm("$3");
+
+    __asm__ __volatile__("mult %0,%1\n\t"
+        "mflo %0" : "+r"(h) : "r"(six));
+    r = h;
+    v = v - r;
+    return v & 0xFF;
+}

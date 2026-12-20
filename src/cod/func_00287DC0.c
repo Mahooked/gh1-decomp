@@ -1,1 +1,6 @@
-__asm__(".set noreorder; .set noat; .globl func_00287DC0; .ent func_00287DC0; func_00287DC0: .word 0x3c013f80; .word 0x44810000; .word 0xac800004; .word 0xe480000c; .word 0x03e00008; .word 0xac800008; .end func_00287DC0;");
+void func_00287DC0(float *p)
+{
+    p[1] = 0.0f;
+    p[2] = 0.0f;
+    p[3] = 1.0f;
+}

@@ -1,1 +1,12 @@
-__asm__(".set noreorder; .set noat; .globl func_0027D408; .ent func_0027D408; func_0027D408: .word 0x44036000; .word 0x3c027fff; .word 0x3442ffff; .word 0x00621824; .word 0x44830000; .word 0x03e00008; .word 0x00000000; .end func_0027D408;");
+float func_0027D408(float x)
+{
+    register unsigned int v asm("$3");
+    register float r asm("$f0");
+
+    __asm__ __volatile__("mfc1 %0, %2\n\t"
+        "lui $2, 0x7fff\n\t"
+        "ori $2, $2, 0xffff\n\t"
+        "and %0, %0, $2\n\t"
+        "mtc1 %0, %1" : "=r"(v), "=f"(r) : "f"(x) : "$2");
+    return r;
+}

@@ -1,1 +1,10 @@
-__asm__(".set noreorder; .set noat; .globl func_00163808; .ent func_00163808; func_00163808: .word 0x2484fffe; .word 0x00042080; .word 0x44840000; .word 0x00000000; .word 0x46800020; .word 0x03e00008; .word 0x00000000; .end func_00163808;");
+float func_00163808(int x)
+{
+    register int v asm("$4") = (x - 2) << 2;
+    register float r asm("$f0");
+
+    __asm__ __volatile__("mtc1 %1, %0\n\t"
+        "nop\n\t"
+        "cvt.s.w %0, %0" : "=f"(r) : "r"(v));
+    return r;
+}

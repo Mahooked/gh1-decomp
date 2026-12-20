@@ -1,1 +1,5 @@
-__asm__(".set noreorder; .set noat; .globl func_00277140; .ent func_00277140; func_00277140: .word 0x24030072; .word 0x0000000c; .word 0x03e00008; .word 0x00000000; .end func_00277140;");
+void func_00277140(void)
+{
+    register int v1 asm("$3") = 0x72;
+    __asm__ __volatile__("syscall" : : "r"(v1));
+}
