@@ -17,10 +17,10 @@ Engine toolchain into a byte-identical copy of the retail executable.
 - [x] First byte-matching functions (`-O2 -G0`), tracked in `matched.txt`
 - [x] **8,718/8,718 recovered functions matched** (full image byte-identical / SHA1 `0f9473968ff5b7cbd2ca6f5bd422de11610d3b6f`)
 - [ ] Symbol map cleaned up and named (debug/prototype ELF inspected as local reference; no debug-derived names integrated without proof because debug build differs from retail and has no exact byte/size-equivalent function matches)
-- [ ] Readable C decompilation in progress (2,865 functions converted so far; 5,853 remain retail-byte-identical `__asm__` stubs)
+- [ ] Readable C decompilation in progress (2,872 functions converted so far; 5,846 remain retail-byte-identical `__asm__` stubs)
 
 8,718 of 8,718 recovered functions have a byte-matching implementation in
-`src/`. Of these, 2,865 are now readable equivalent C and 5,853 remain exact
+`src/`. Of these, 2,872 are now readable equivalent C and 5,846 remain exact
 retail-byte `__asm__` stubs. Every matched function is compiled with the
 original SN Systems `ee-gcc 2.95.3` and linked in place of its assembly, and
 the full build still hashes to the retail image. This is a byte-matching base,

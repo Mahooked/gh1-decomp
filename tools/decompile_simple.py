@@ -22,6 +22,7 @@ ROM = ROOT / "build" / "SLUS_212.24.rom"
 ASM_DIR = ROOT / "asm" / "cod"
 SRC_DIR = ROOT / "src" / "cod"
 OUT_DIR = ROOT / "build" / "decomp_try"
+SCE_LIST = ROOT / "matched_sce.txt"
 
 BRANCH_MNEMS = {
     'b','beq','bne','bltz','bgtz','blez','bgez','bltzal','bgezal',
@@ -208,7 +209,7 @@ def analyze_body(body, arg_regs):
         ai = re.match(r'(\$\w+),\s*(\$\w+),\s*(-?0x[0-9A-Fa-f]+|-?\d+)', o)
         if m == 'addiu' and ai:
             dst, a, imm = reg(ai.group(1)), reg(ai.group(2)), ai.group(3)
-            immv = int(imm, 0) if imm.startswith('0x') else int(imm)
+            immv = int(imm, 0)
             loads[dst] = ('addimm', val_expr(a, arg_regs, globals_, loads), immv)
             continue
 
@@ -547,6 +548,17 @@ def gen_candidates(name, insts):
                         yield src3, 'xorneq temps a-first'
 
 
+@functools.lru_cache(maxsize=1)
+def sce_functions():
+    if not SCE_LIST.exists():
+        return frozenset()
+    return frozenset(
+        line.strip()
+        for line in SCE_LIST.read_text(encoding='utf-8').splitlines()
+        if line.strip() and not line.startswith('#')
+    )
+
+
 def try_function(name, flags):
     addr = addr_of(name)
     size = size_of(name)
@@ -560,7 +572,8 @@ def try_function(name, flags):
         srcfile.parent.mkdir(parents=True, exist_ok=True)
         srcfile.write_text(src, encoding='utf-8')
         out = OUT_DIR / f'{name}.o'
-        proc = compile_c(srcfile, out, flags)
+        compiler = 'sce' if name in sce_functions() else 'sn'
+        proc = compile_c(srcfile, out, flags, compiler=compiler)
         if proc.returncode != 0:
             continue
         try:

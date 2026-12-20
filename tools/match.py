@@ -32,6 +32,7 @@ ASM_DIR = ROOT / "asm" / "cod"
 SRC_DIR = ROOT / "src" / "cod"
 OUT_DIR = ROOT / "build" / "match"
 MATCHED = ROOT / "matched.txt"
+SCE_LIST = ROOT / "matched_sce.txt"
 
 SYMBOL_LINE_RE = re.compile(r"^(\S+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;")
 
@@ -58,6 +59,16 @@ def function_size(name: str) -> int:
         if len(parts) == 2 and parts[0] == name:
             return int(parts[1], 16)
     sys.exit(f"error: no size known for {name}")
+
+
+def sce_functions() -> set[str]:
+    if not SCE_LIST.exists():
+        return set()
+    return {
+        line.strip()
+        for line in SCE_LIST.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
 
 
 def record_match(name: str, size: int) -> None:
@@ -105,7 +116,8 @@ def main() -> int:
     retail = rom[addr - 0x100000 : addr - 0x100000 + size]
 
     out = OUT_DIR / f"{name}.o"
-    proc = compile_c(source, out, args.flags)
+    compiler = "sce" if name in sce_functions() else "sn"
+    proc = compile_c(source, out, args.flags, compiler=compiler)
     if proc.returncode != 0:
         print(proc.stderr or proc.stdout, file=sys.stderr)
         return 1

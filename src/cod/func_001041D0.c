@@ -1,1 +1,12 @@
-__asm__(".set noreorder; .set noat; .globl func_001041D0; .ent func_001041D0; func_001041D0: .word 0x3c030034; .word 0x8c6241e8; .word 0xaca4000c; .word 0xaca20014; .word 0xac6541e8; .word 0xaca40008; .word 0xaca00004; .word 0xaca00000; .word 0x03e00008; .word 0xaca00010; .end func_001041D0;");
+extern int D_003441E8;
+
+void func_001041D0(int p0, int *p1) {
+    int v = D_003441E8;
+    p1[3] = p0;
+    p1[5] = v;
+    D_003441E8 = (int)p1;
+    p1[2] = p0;
+    p1[0] = 0;
+    p1[4] = 0;
+    p1[1] = 0;
+}
