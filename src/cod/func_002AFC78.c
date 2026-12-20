@@ -1,1 +1,13 @@
-__asm__(".set noreorder; .set noat; .globl func_002AFC78; .ent func_002AFC78; func_002AFC78: .word 0x27bd0010; .word 0x00000000; .word 0x27bd0010; .word 0x00000000; .word 0x27bd0010; .word 0x00000000; .word 0x27bd0010; .word 0x00000000; .word 0x3c030036; .word 0x03e00008; .word 0x8c623cb8; .end func_002AFC78;");
+extern int D_00363CB8;
+
+int func_002AFC78(void) {
+    __asm__ __volatile__("addiu $sp, $sp, 0x10\n\t"
+        "nop\n\t"
+        "addiu $sp, $sp, 0x10\n\t"
+        "nop\n\t"
+        "addiu $sp, $sp, 0x10\n\t"
+        "nop\n\t"
+        "addiu $sp, $sp, 0x10\n\t"
+        "nop");
+    return D_00363CB8;
+}
