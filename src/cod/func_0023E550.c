@@ -1,1 +1,1 @@
-__asm__(".set noreorder; .set noat; .globl func_0023E550; .ent func_0023E550; func_0023E550: .word 0x24840010; .word 0x8c820004; .word 0x2442fffc; .word 0x03e00008; .word 0xac820004; .end func_0023E550;");
+void func_0023E550(char *p0){ int *p=(int*)(p0+0x10); p[1]=p[1]-4; }
