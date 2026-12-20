@@ -1,1 +1,4 @@
-__asm__(".set noreorder; .set noat; .globl func_0025B590; .ent func_0025B590; func_0025B590: .word 0x8c820004; .word 0x00052900; .word 0x00451021; .word 0x03e00008; .word 0xc4400000; .end func_0025B590;");
+float func_0025B590(int *p, int i)
+{
+    return *(float *)((char *)p[1] + (i << 4));
+}

@@ -1,1 +1,12 @@
-__asm__(".set noreorder; .set noat; .globl func_002B5A18; .ent func_002B5A18; func_002B5A18: .word 0xc4820004; .word 0xc4810008; .word 0x46026001; .word 0x46010002; .word 0x46020000; .word 0x03e00008; .word 0xe4800004; .end func_002B5A18;");
+void func_002B5A18(float *p, float x)
+{
+    register float a asm("$f2") = p[1];
+    register float b asm("$f1") = p[2];
+    register float r asm("$f0");
+
+    r = x;
+    r -= a;
+    r *= b;
+    r += a;
+    p[1] = r;
+}

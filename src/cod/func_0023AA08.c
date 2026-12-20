@@ -1,1 +1,13 @@
-__asm__(".set noreorder; .set noat; .globl func_0023AA08; .ent func_0023AA08; func_0023AA08: .word 0x3c06002f; .word 0x3c030042; .word 0x8cc51ee4; .word 0x24632080; .word 0x00051080; .word 0x00431021; .word 0x24a50001; .word 0xac440000; .word 0x03e00008; .word 0xacc51ee4; .end func_0023AA08;");
+extern int D_002F1EE4;
+extern int D_00422080[];
+
+void func_0023AA08(int v)
+{
+    register int i asm("$5") = D_002F1EE4;
+    register int base asm("$3") = (int)D_00422080;
+    register int idx asm("$2") = i * 4;
+    int ni = i + 1;
+
+    *(int *)(base + idx) = v;
+    D_002F1EE4 = ni;
+}

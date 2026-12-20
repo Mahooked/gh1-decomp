@@ -1,1 +1,9 @@
-__asm__(".set noreorder; .set noat; .globl func_0021A370; .ent func_0021A370; func_0021A370: .word 0x24020014; .word 0x3c0142fe; .word 0x44810800; .word 0x00a21818; .word 0x00642021; .word 0xc4800034; .word 0x46800020; .word 0x46010003; .word 0x03e00008; .word 0x00000000; .end func_0021A370;");
+float func_0021A370(int *p, int i) {
+    register int off asm("$3") = i * 20;
+    register float c asm("$f1") = 127.0f;
+    int *q = (int *)((char *)p + off + 0x34);
+    register float r asm("$f0") = (float)q[0] / c;
+
+    __asm__ __volatile__("nop");
+    return r;
+}

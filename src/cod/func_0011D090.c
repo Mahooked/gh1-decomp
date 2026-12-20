@@ -1,1 +1,15 @@
-__asm__(".set noreorder; .set noat; .globl func_0011D090; .ent func_0011D090; func_0011D090: .word 0x8c850004; .word 0x24860008; .word 0x8c830008; .word 0x24820004; .word 0x0065182a; .word 0x00c3100a; .word 0x8c450000; .word 0xac800004; .word 0x03e00008; .word 0xac850008; .end func_0011D090;");
+int *func_0011D090(int *p)
+{
+    register int a1 asm("$5") = p[1];
+    register int *alt asm("$6") = (int *)((char *)p + 8);
+    register int v1 asm("$3") = p[2];
+    register int *q asm("$2") = (int *)((char *)p + 4);
+    register int v asm("$5");
+
+    if (v1 >= a1)
+        q = alt;
+    v = *q;
+    p[1] = 0;
+    p[2] = v;
+    return q;
+}
