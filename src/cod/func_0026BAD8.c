@@ -1,1 +1,12 @@
-__asm__(".set noreorder; .set noat; .globl func_0026BAD8; .ent func_0026BAD8; func_0026BAD8: .word 0x3c050034; .word 0x0809acc4; .word 0x24a5f548; .end func_0026BAD8;");
+__asm__(
+".text\n\t"
+".set noreorder\n\t"
+".globl func_0026BAD8\n\t"
+".ent func_0026BAD8\n\t"
+"func_0026BAD8:\n\t"
+"lui $5,0x34\n\t"
+"j 0x26b310\n\t"
+"addiu $5,$5,-0xab8\n\t"
+".end func_0026BAD8\n\t"
+".set reorder\n\t"
+);

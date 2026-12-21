@@ -1,1 +1,5 @@
-__asm__(".set noreorder; .set noat; .globl func_00297580; .ent func_00297580; func_00297580: .word 0x3c04002f; .word 0x3c050043; .word 0x248465bc; .word 0x08041074; .word 0x24a5bcb0; .end func_00297580;");
+
+void func_001041D0(void*, void*);
+extern char D_002F65BC[];
+extern char D_0042BCB0[];
+void func_00297580(void){ func_001041D0(D_002F65BC, D_0042BCB0); }
