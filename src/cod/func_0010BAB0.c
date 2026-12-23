@@ -1,1 +1,7 @@
-__asm__(".set noreorder; .set noat; .globl func_0010BAB0; .ent func_0010BAB0; func_0010BAB0: .word 0x3c013f80; .word 0x44810000; .word 0x54a00001; .word 0xc4800040; .word 0x03e00008; .word 0x00000000; .end func_0010BAB0;");
+float func_0010BAB0(int a0, int a1)
+{
+    float f = 1.0f;
+    if (a1 != 0)
+        f = *(float *)(a0 + 0x40);
+    return f;
+}

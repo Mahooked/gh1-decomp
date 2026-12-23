@@ -1,1 +1,9 @@
-__asm__(".set noreorder; .set noat; .globl func_00262328; .ent func_00262328; func_00262328: .word 0x8c830020; .word 0x24a2ffc4; .word 0x2404000c; .word 0x00641818; .word 0x00431023; .word 0x38420007; .word 0x03e00008; .word 0x2c420001; .end func_00262328;");
+int func_00262328(int a0, int a1)
+{
+    int v1 = *(int *)(a0 + 0x20);
+    int v0 = a1 - 0x3C;
+
+    v1 = v1 * 0xC;
+    v0 = v0 - v1;
+    return ((unsigned int)v0 ^ 7) < 1;
+}

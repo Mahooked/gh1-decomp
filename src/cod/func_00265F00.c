@@ -1,1 +1,7 @@
-__asm__(".set noreorder; .set noat; .globl func_00265F00; .ent func_00265F00; func_00265F00: .word 0x10a00004; .word 0x0000182d; .word 0x24020003; .word 0x14a20002; .word 0x00000000; .word 0x24030001; .word 0x03e00008; .word 0xac8300e0; .end func_00265F00;");
+void func_00265F00(int a0, int a1)
+{
+    int v = 0;
+    if (a1 == 0 || a1 == 3)
+        v = 1;
+    *(int *)(a0 + 0xE0) = v;
+}
